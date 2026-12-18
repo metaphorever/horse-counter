@@ -285,7 +285,8 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - **Bake idle sprite…** writes `templates/_horse_idle_sprite.html` (frames + JSON manifest; 9.6KB raw, 1.8KB gzipped). `_horse_sprite.html` is untouched.
   - Verified in Playwright Chromium and WebKit: no bake refusals; `href` swaps repaint in WebKit; the cap holds; off-screen chips stay still; the tab pauses when hidden; reduced motion bails.
   - Finding: only 3 stance pairs differ in 1–2 legs, so Parked out, Gathered and Mid-step horses can't shift unless 3–4-leg pairs are added. All 15 solve.
-  - **Next: Clover's design check in the harness** (open from this repo's `prototypes/`, Idle tab): each idle's look, tail jumpiness (spec OQ1), which shift pairs, the knobs. Then Claude re-bakes and does **step 3, app wiring** · Opus · high.
+  - **Design check passed, same day.** Clover: "These are cute. The frame rate is a little chunky but I think it's charming like that." The starting knobs (12fps) and three shift pairs stand, and the tail swap stays (OQ1 resolved). Clover may retune later.
+  - **Next: 2.5.2 step 3, app wiring** (the Horse Animations setting, `data-pose` in `horse_svg()`, permalink gating + includes, shimmer events), then local verification → PR → deploy → Clover's live test · Opus · high. Nothing is live until then.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).

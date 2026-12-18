@@ -3,7 +3,8 @@
 **Model:** Opus · **Effort:** high
 **Depends on:** 2.5.1 (posable horse, baked sprite, per-render poses) — closed 2026-11-10
 **Status:** spec, 2026-12-18. **Build step 1 done 2026-12-18** (harness Idle mode, idle bake,
-`static/horse-idle.js`; see *Build notes* at the end). Clover's design check is next.
+`static/horse-idle.js`; see *Build notes* at the end). **Design check passed the same day**
+with the starting knobs and shift table. Step 3 (app wiring) is next.
 **Umbrella:** `spec/phase-2.5-horse-animation-overview.md` (amended the same day)
 
 ---
@@ -287,9 +288,12 @@ when it's parked.
 1. **Tail swish by swapping whole drawings** may look jumpy, since the four tails differ
    a lot. *Resolve in the harness.* Fallback: a small CSS rotation on the chip's own
    tail `<use>` (per chip, so no lockstep), which needs a `transform-origin` check in
-   Safari.
+   Safari. **Resolved at the design check (2026-12-18): keep the swap.** Clover, after
+   watching the idles in the harness: “These are cute. The frame rate is a little chunky but I think it’s charming like that.” The fallback isn't needed.
 2. **Shift table size:** how many stance pairs before the extra frames stop adding
-   anything. *Clover prunes at the design check.*
+   anything. *Clover prunes at the design check.* **Settled for now (2026-12-18):** the
+   starting three pairs stand, so Parked out, Gathered and Mid-step horses don't shift.
+   Adding 3–4-leg pairs later is a harness tick plus a re-bake.
 
 ## Uncertainty flags
 
