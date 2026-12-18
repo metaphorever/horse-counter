@@ -274,7 +274,12 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - The print name colour and shadows are fixed.
   - The Infinite Pasture's scroll-loaded chips now get random poses.
   - **Live (PR #130) and verified by Clover, same day. 2.5.1 is CLOSED.** The sweep works in Safari on Mac and in Chrome, print is clean, and scroll poses vary. The iPhone shows no band because Reduce Motion is on, which is by design.
-  - **Next: spec Phase 2.5.2, the walk cycle** · Opus · high. The overview's open questions are the inputs. The frame-swap question now carries the WebKit SMIL evidence.
+  - ~~**Next: spec Phase 2.5.2, the walk cycle** · Opus · high.~~ Done 2026-12-18, below.
+- **2026-12-18: Phase 2.5.2 specced, and the sub-phases were re-cut** (`spec/phase-2.5.2-idle-animations.md`; log `sessions/2026-12-18-phase-2.5.2-spec.md`). No code.
+  - Clover's picture: two modes, poem permalinks only. **Poem Formation** = static poses + idles, no walking. **Roam Free** = wander, with a Formation ↔ Roam Free button and auto-release once the poem has been read.
+  - **2.5.2 is now idle animations** (tail swish, graze dip, weight shift). The **walk cycle moves to 2.5.3 Roam Free**, along with the bob toggle and the frame-swap question. The overview's control strip is superseded.
+  - Mechanism, *Clover confirmed*: a script (`static/horse-idle.js`) plays random baked idles on individual horses; no JS or reduced motion = static poses. Idle frames go in a separate generated `templates/_horse_idle_sprite.html`, baked by a new harness Idle mode. The Horse Animations setting is **on by default** in Fancy. The famous shimmer hides on a horse while it moves.
+  - **Next: 2.5.2 build step 1** — harness Idle mode + bake + `horse-idle.js` → Clover's design check in the harness, before any app code · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).
