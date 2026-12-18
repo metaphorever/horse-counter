@@ -2,7 +2,8 @@
 
 **Model:** Opus · **Effort:** high
 **Depends on:** 2.5.1 (posable horse, baked sprite, per-render poses) — closed 2026-11-10
-**Status:** spec, 2026-12-18. Not built.
+**Status:** spec, 2026-12-18. **Build step 1 done 2026-12-18** (harness Idle mode, idle bake,
+`static/horse-idle.js`; see *Build notes* at the end). Clover's design check is next.
 **Umbrella:** `spec/phase-2.5-horse-animation-overview.md` (amended the same day)
 
 ---
@@ -297,3 +298,34 @@ when it's parked.
 - **Uncertain:** whether every shift-table pair solves cleanly (hoof clearance, joint
   limits) with the current art · the baker's refusals at build. Pairs that won't solve
   get dropped from the table, not forced.
+
+---
+
+## Build notes — step 1 (2026-12-18)
+
+Log: `sessions/2026-12-18-phase-2.5.2-build-step-1.md`. Within the spec; recorded here
+so step 3 builds on the same facts.
+
+- **Bake:** "Bake idle sprite…" in the harness, or headless with `#bake-idle=<art>.svg`.
+  The tables are `LADDER`, `SHIFTS` and `IDLE`; the harness's Copy settings gives them
+  back after tuning. The first bake is 9.6KB raw, 1.8KB gzipped.
+- **Ids:** `hz-hi-<n>` (ladder in-betweens; the rungs reuse `hz-hd-*`), `hz-nb-<n>`
+  (nibble), `hz-mv<m>-<k>` (one leg layer, hoof in the air). Shift sequences end on the
+  target stance's own `hz-st-<stance>-<leg>` group.
+- **Manifest keys:** `knobs` (read live by the runtime), `bake` (the frame knobs, for the
+  record), `tails`, `ladder`, `rungs`, `nibble`, and `shifts` (keyed
+  `"<from>><to>"`, e.g. `"square>rest-near-hind"`, each a list of `{leg, frames}` steps, one hoof at a time).
+- **The pool's weights come from `_horse_sprite.html`** (`data-weight`), as the server
+  reads them, and aren't duplicated in the manifest.
+- **Runtime API:** `window.hzIdle` (`init`, `stop`, `play`, `setPose`, `knobs`, `state`).
+  The harness sets `window.HZ_IDLE_MANUAL` and drives it. On the site it starts by
+  itself, and only on `body.view-fancy`.
+- **Reduced motion switched on mid-visit:** a horse already moving completes its idle,
+  so that it ends in a pool pose; no new idles start.
+- **Shift table:** with the current stances only 3 pairs differ in one or two legs, so
+  Parked out, Gathered and Mid-step have no shifts. All 12 other pairs solve, one hoof
+  at a time, and are offered in the harness unticked. Clover decides at the design
+  check (open question 2).
+- **WebKit repaint:** verified in Playwright WebKit by pixel comparison. Frames change
+  mid-idle, and a settled chip matches a freshly built one.
+

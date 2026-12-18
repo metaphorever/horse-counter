@@ -13,6 +13,10 @@
 
   "Bake sprite…" (2.5.1) turns the loaded art + the pose tables below into
   templates/_horse_sprite.html, the file the site's Fancy horses are drawn from.
+  "Bake idle sprite…" (2.5.2) turns the same art + the Idle tables (LADDER, SHIFTS,
+  IDLE) into templates/_horse_idle_sprite.html: the head ladder, nibble and
+  weight-shift frames plus the manifest that static/horse-idle.js plays. Idle mode
+  runs that real script (loaded from ../static/), so its preview is what ships.
 
   Angles are SVG degrees relative to the neutral (2.4) pose; + = clockwise on
   screen. The horse faces left, so + on a leg's top joint swings the hoof forward.
@@ -111,6 +115,19 @@
   #bake-out { display: block; width: calc(100% - 20px); margin: 0 10px; font: 11px/1.35 ui-monospace, Menlo, monospace; }
   .scale-note { color: #e9efd9; font-size: 11px; padding: 0 12px; }
   #import-host { position: fixed; left: -10000px; top: 0; visibility: hidden; }
+  /* ── Idle mode (2.5.2) ── */
+  #idle-stage { padding: 0 0 8px; }
+  .idle-zoom { zoom: 3; padding: 46px 10px 44px; text-align: center; line-height: 1; }
+  .idle-poem { padding: 30px 8px 30px; }
+  .idle-poem p { margin: 0; line-height: 4; font-size: 1.25rem; }
+  .idle-poem .poem-horse, .idle-zoom .poem-horse { margin: 5px 20px; }  /* production: 5px var(--hz-gap-x) */
+  .srow { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; margin: 2px 0; font-size: 12px; }
+  .srow label { flex: 1; min-width: 150px; }
+  .srow .legs { color: var(--muted); font-size: 11px; }
+  .srow button { padding: 0 6px; font-size: 11px; }
+  .srow .why { flex-basis: 100%; color: #b3261e; font-size: 11px; padding-left: 20px; }
+  .srow.off label { color: var(--muted); }
+  #idle-log { white-space: pre; }
   #drop { position: fixed; inset: 0; background: rgba(122,53,32,.18); border: 4px dashed var(--accent); z-index: 50;
           display: grid; place-items: center; font: 700 22px system-ui; color: var(--accent); pointer-events: none; }
 </style>
@@ -120,25 +137,27 @@
   <label><button type="button" id="load-btn">Load SVG…</button><input type="file" id="file" accept=".svg,image/svg+xml" hidden></label>
   <span id="source"></span>
   <button type="button" id="bake-btn" title="write templates/_horse_sprite.html from this art + the pose tables">Bake sprite…</button>
+  <button type="button" id="bake-idle-btn" title="write templates/_horse_idle_sprite.html: idle frames + manifest">Bake idle sprite…</button>
   <button type="button" id="reset-src" hidden>Back to built-in template</button>
   <span id="warn"></span>
 </header>
 <section class="card" id="bake-panel" hidden>
-  <h2>Bake → templates/_horse_sprite.html <span class="sp"></span><button type="button" id="bake-copy">Copy</button><button type="button" id="bake-dl">Download</button><button type="button" id="bake-close">Close</button></h2>
+  <h2>Bake → templates/<span id="bake-file">_horse_sprite.html</span> <span class="sp"></span><button type="button" id="bake-copy">Copy</button><button type="button" id="bake-dl">Download</button><button type="button" id="bake-close">Close</button></h2>
   <p id="bake-status"></p>
   <textarea id="bake-out" rows="7" readonly spellcheck="false"></textarea>
-  <p class="hint">Save this over <code>templates/_horse_sprite.html</code> (Download names it for you) and commit; the site's Fancy horses then pick from these poses. Every stance, head and tail in the tables is baked, weighted by STANCE_WEIGHTS / NECK_WEIGHTS / TAIL_WEIGHTS.</p>
+  <p class="hint" id="bake-hint-sprite">Save this over <code>templates/_horse_sprite.html</code> (Download names it for you) and commit; the site's Fancy horses then pick from these poses. Every stance, head and tail in the tables is baked, weighted by STANCE_WEIGHTS / NECK_WEIGHTS / TAIL_WEIGHTS.</p>
+  <p class="hint" id="bake-hint-idle" hidden>Save this as <code>templates/_horse_idle_sprite.html</code> (Download names it for you). Bake it from the same art as <code>_horse_sprite.html</code>: its frames use that file's pieces and poses. The manifest at the bottom carries the Idle slider values and the weight-shift pairs that are ticked.</p>
 </section>
 <div id="drop" hidden>Drop your exported parts SVG</div>
 
 <div class="wrap">
   <section class="card">
     <h2>
-      <span class="tabs"><button type="button" data-mode="stand">Stand</button><button type="button" data-mode="walk">Walk</button><button type="button" data-mode="joints">Joints</button></span>
+      <span class="tabs"><button type="button" data-mode="stand">Stand</button><button type="button" data-mode="walk">Walk</button><button type="button" data-mode="idle">Idle</button><button type="button" data-mode="joints">Joints</button></span>
       <span class="sp"></span>
       <label>coat <select id="coat"></select></label>
     </h2>
-    <div class="toggles">
+    <div class="toggles" id="stage-toggles">
       <label><input type="checkbox" id="t-dots" checked> pivots + caps</label>
       <label><input type="checkbox" id="t-shade" checked> far legs shaded</label>
       <label><input type="checkbox" id="t-debug"> colour each piece</label>
@@ -153,6 +172,12 @@
       <g id="stage-body"></g>
       <g id="stage-ref" class="ref24"></g>
     </svg>
+    <div id="idle-stage" class="field" hidden>
+      <div class="chips-title">One horse, zoomed ×3 <span class="scale-note">same markup and script as the herd below</span></div>
+      <div class="idle-zoom" id="idle-zoom"></div>
+      <div class="chips-title">Idling herd: a poem at true chip size (26px barrel), production markup + <code>static/horse-idle.js</code></div>
+      <div class="idle-poem" id="row-idle"></div>
+    </div>
     <div class="readout" id="readout"></div>
   </section>
 
@@ -178,6 +203,25 @@
       <div class="row"><span class="lbl">tail</span><select id="w-tail"><option value="swish">swish (cycles)</option><option value="tail-hang">hang</option><option value="tail-lifted">lifted</option></select><span></span></div>
       <p class="hint">Lateral-sequence 4-beat walk (near hind → near fore → far hind → far fore), baked-frame style: the phase snaps to whole frames, like the 2.5.2 symbols will.</p>
     </div>
+    <div class="panel" id="panel-idle" hidden>
+      <p class="hint" id="idle-warn"></p>
+      <h3>Play on the big horse</h3>
+      <div class="btns"><button type="button" data-play="tail">Tail swish</button><button type="button" data-play="graze">Graze dip</button><button type="button" data-play="shift">Weight shift</button></div>
+      <h3>Play on every herd horse at once</h3>
+      <div class="btns"><button type="button" data-herd="tail">Tail swish</button><button type="button" data-herd="graze">Graze dip</button><button type="button" data-herd="shift">Weight shift</button><button type="button" id="idle-reroll">Reroll poses</button></div>
+      <label><input type="checkbox" id="idle-auto" checked> horses idle by themselves (the scheduler)</label><br>
+      <label><input type="checkbox" id="idle-force"> play even with Reduce Motion on (preview only)</label>
+      <h3>Weight-shift pairs</h3>
+      <div id="shift-list"></div>
+      <p class="hint">Ticked pairs are baked and played, both ways, one hoof at a time. → and ← play a pair on the big horse. SHIFTS starts with the pairs that differ in one or two legs; the rest are here to try.</p>
+      <h3>Timing &amp; frequency (live)</h3>
+      <div id="idle-sliders-run"></div>
+      <h3>Frames (re-bakes on release)</h3>
+      <div id="idle-sliders-bake"></div>
+      <div class="btns"><button type="button" id="idle-copy">Copy settings</button></div>
+      <textarea id="idle-out" rows="6" hidden readonly></textarea>
+      <p class="hint">Copy settings gives the IDLE and SHIFTS tables as they are now, to paste over the ones in this file (or hand to Claude). Bake idle sprite… writes the same values into the manifest.</p>
+    </div>
     <div class="panel" id="panel-joints" hidden>
       <div class="btns"><button type="button" id="j-sweep">Sweep every joint</button><button type="button" id="j-zero">Zero all</button><button type="button" id="j-copy">Copy pose</button></div>
       <div id="joint-sliders"></div>
@@ -200,7 +244,12 @@
 </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="rig-defs"></defs><defs id="chip-defs"></defs></svg>
+<div id="idle-sprites"></div><!-- Idle mode: the baked _horse_sprite.html + _horse_idle_sprite.html, as the site will include them -->
 <div id="import-host"></div>
+
+<!-- The production idle runtime, by relative path: Idle mode drives the file that ships. -->
+<script>window.HZ_IDLE_MANUAL = true;</script>
+<script src="../static/horse-idle.js"></script>
 
 <script>
 'use strict';
@@ -369,7 +418,7 @@ function buildRig(text, label) {
   const gl = named.get('ground-line');
   let ground = 344;
   if (gl) { const b = gl.getBBox(); ground = new DOMPoint(b.x, b.y + b.height / 2).matrixTransform(toArt(gl)).y; }
-  const toe = {};
+  const toe = {}, hoofPts = {};
   for (const chain of ['fore', 'hind']) {
     const el = named.get(chain + '-hoof');
     const pts = [];
@@ -381,6 +430,7 @@ function buildRig(text, label) {
     const maxY = Math.max(...pts.map(p => p.y));
     const low = pts.filter(p => p.y > maxY - 2.5);
     toe[chain] = { x: Math.min(...low.map(p => p.x)), y: maxY, heel: Math.max(...low.map(p => p.x)) };
+    hoofPts[chain] = pts.filter((p, i) => i % 3 === 0);  // the hoof outline, for the idle bake's ground check
   }
   // Head outline in art coords — for the Graze solver and the muzzle readout.
   const headPts = [], headEl = named.get('head');
@@ -394,7 +444,7 @@ function buildRig(text, label) {
     fore: { x: pv['elbow-far'].x - pv.elbow.x, y: pv['elbow-far'].y - pv.elbow.y },
     hind: { x: pv['stifle-far'].x - pv.stifle.x, y: pv['stifle-far'].y - pv.stifle.y },
   };
-  return { pv, cap, has, ground, toe, farOff, headPts, warn, label };
+  return { pv, cap, has, ground, toe, hoofPts, farOff, headPts, warn, label };
 }
 
 // ── Pose → SVG ──────────────────────────────────────────────────────────────
@@ -720,26 +770,37 @@ ${tails.join('\n')}
 `;
   return { ok: true, text, reach, label, counts: `${stances.length} stances · ${heads.length} heads · ${tails.length} tails` };
 }
-function openBake() {
-  const r = bakeSprite();
+let bakeKind = 'sprite';
+async function gzSize(text) {  // for the status line; CompressionStream is in Chrome 80+ / Safari 16.4+
+  try { return (await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()).byteLength; }
+  catch (e) { return null; }
+}
+function openBake(kind = 'sprite') {
+  bakeKind = kind;
+  const r = kind === 'idle' ? bakeIdle() : bakeSprite();
   $('#bake-panel').hidden = false;
-  $('#bake-status').innerHTML = r.ok
-    ? `Baked <b>${esc(r.counts)}</b> from ${esc(r.label)} (${f(r.text.length / 1024)} KB). Furthest reach past the barrel at chip scale: ${esc(r.reach)}.`
-    : `<span class="bad">Not baked:</span> ${r.problems.map(esc).join(' · ')}`;
+  $('#bake-file').textContent = kind === 'idle' ? '_horse_idle_sprite.html' : '_horse_sprite.html';
+  $('#bake-hint-sprite').hidden = kind === 'idle'; $('#bake-hint-idle').hidden = kind !== 'idle';
+  $('#bake-status').innerHTML = !r.ok ? `<span class="bad">Not baked:</span> ${r.problems.map(esc).join(' · ')}`
+    : kind === 'idle' ? `Baked <b>${esc(r.counts)}</b> from ${esc(r.label)} (${f(r.text.length / 1024)} KB raw<span id="bake-gz"></span>).` +
+      (r.dropped.length ? `<br><span class="bad">Dropped (wouldn’t solve):</span> ${esc(r.dropped.join(' · '))}` : '')
+    : `Baked <b>${esc(r.counts)}</b> from ${esc(r.label)} (${f(r.text.length / 1024)} KB). Furthest reach past the barrel at chip scale: ${esc(r.reach)}.`;
   $('#bake-out').value = r.ok ? r.text : '';
   $('#bake-copy').disabled = $('#bake-dl').disabled = !r.ok;
+  if (r.ok && kind === 'idle') gzSize(r.text).then(n => { const el = $('#bake-gz'); if (el && n) el.textContent = `, ${f(n / 1024)} KB gzipped`; });
 }
 // Terminal bake, reading the art file named in the URL (not whatever was last dropped):
 //   chrome --headless --allow-file-access-from-files --dump-dom 'file://…/horse-posing-harness.html#bake=<art>.svg'
 // The dumped page carries the sprite (or BAKE FAILED + reasons) in <script id="bake-result">.
-function headlessBake(path) {
+// #bake-idle=<art>.svg does the same for templates/_horse_idle_sprite.html (dropped pairs are listed in its header).
+function headlessBake(path, kind) {
   let out;
   try {
     const x = new XMLHttpRequest();
     x.open('GET', path, false); x.send();
     if (!x.responseText) throw new Error(`couldn't read ${path}`);
     if (!install(x.responseText, path.split('/').pop())) throw new Error($('#warn').textContent);
-    const r = bakeSprite();
+    const r = kind === 'idle' ? bakeIdle() : bakeSprite();
     out = r.ok ? r.text : 'BAKE FAILED\n' + r.problems.join('\n');
   } catch (e) { out = 'BAKE FAILED\n' + e.message; }
   const s = document.createElement('script');
@@ -747,11 +808,337 @@ function headlessBake(path) {
   document.body.appendChild(s);
 }
 
+// ── Idle (2.5.2): head ladder, nibble and weight-shift frames → templates/_horse_idle_sprite.html ──
+// Same legSVG / neckSVG / useP as the 2.5.1 bake, so the frames sit exactly on the sprite's poses.
+// Every idle starts and ends on a pose from the standing pool; only the frames in between are new.
+const LADDER = ['Alert', 'Relaxed', 'Low', 'Graze'];  // head rungs, top to bottom: 2.5.1's four heads
+// Weight-shift pairs; each bakes both ways. Started as every stance pair that differs in one or two
+// legs. Clover prunes at the design check (untick in Idle mode, then Copy settings). TUNE HERE.
+const SHIFTS = [
+  ['Square', 'Rest near hind'],
+  ['Square', 'Rest far hind'],
+  ['Rest near hind', 'Rest far hind'],
+];
+// What the Idle sliders start from; Bake idle sprite… writes the slider values into the manifest.
+// The first group is read live by static/horse-idle.js; the second changes the frames. TUNE HERE.
+const IDLE = {
+  fps: 12, gapMin: 8, gapMax: 25, maxMoving: 3, wTail: 5, wGraze: 2, wShift: 3,
+  tailHold: 2, swishMax: 3, nibbles: 3, grazeLinger: 6, stepPause: 3,
+  headInbetweens: 4, nibbleAngle: 5, lift: 12, hoofFrames: 3,
+};
+const IDLE_SLIDERS = [  // key, label, min, max, step, re-bakes?
+  ['fps', 'frame rate (fps)', 4, 24, 1], ['gapMin', 'gap min (s)', 1, 30, 0.5], ['gapMax', 'gap max (s)', 2, 60, 0.5],
+  ['maxMoving', 'max moving at once', 1, 10, 1], ['wTail', 'how often: tail', 0, 10, 1], ['wGraze', 'how often: graze', 0, 10, 1],
+  ['wShift', 'how often: shift', 0, 10, 1], ['tailHold', 'tail hold (frames)', 1, 6, 1], ['swishMax', 'swishes, up to', 1, 4, 1],
+  ['nibbles', 'nibbles, up to', 1, 6, 1], ['grazeLinger', 'graze linger (fr)', 0, 24, 1], ['stepPause', 'between hooves (fr)', 0, 12, 1],
+  ['headInbetweens', 'head in-betweens', 0, 8, 1, true], ['nibbleAngle', 'nibble angle (°)', 0, 12, 0.5, true],
+  ['lift', 'hoof lift (u)', 2, 40, 1, true], ['hoofFrames', 'frames per hoof', 1, 8, 1, true],
+];
+const LKEY = { foreFar: 'ff', hindFar: 'hf', hindNear: 'hn', foreNear: 'fn' };
+const pairKey = (a, b) => [a, b].sort().join(' | ');
+const idle = { ...IDLE, shiftsOn: new Set(SHIFTS.map(([a, b]) => pairKey(a, b))), auto: true, force: false, log: [], report: '' };
+const runtimeKnobs = () => ({
+  fps: idle.fps, gapMin: idle.gapMin, gapMax: idle.gapMax, maxMoving: idle.maxMoving,
+  weights: { tail: idle.wTail, graze: idle.wGraze, shift: idle.wShift },
+  tailHold: idle.tailHold, swishMax: idle.swishMax, nibbles: idle.nibbles, grazeLinger: idle.grazeLinger, stepPause: idle.stepPause,
+});
+
+function legTarget(stance, leg) {  // where this stance puts the toe (as standPose does)
+  const s = STANCES[stance][leg.key] || {}, off = leg.far ? RIG.farOff[leg.chain] : { x: 0, y: 0 };
+  return { x: RIG.toe[leg.chain].x + off.x + (s.dx || 0), y: RIG.ground - (s.lift || 0), phi: s.tilt || 0 };
+}
+const sameT = (p, q) => Math.abs(p.x - q.x) < 0.01 && Math.abs(p.y - q.y) < 0.01 && Math.abs(p.phi - q.phi) < 0.01;
+const legsThatDiffer = (a, b) => LEGS.filter(l => !sameT(legTarget(a, l), legTarget(b, l)));
+function allPairs() {
+  const names = Object.keys(STANCES), out = [];
+  names.forEach((a, i) => names.slice(i + 1).forEach(b => out.push({ a, b, key: pairKey(a, b), legs: legsThatDiffer(a, b).length })));
+  return out.sort((x, y) => x.legs - y.legs);
+}
+// The IK solve, but refusing instead of clamping: a joint past LIMITS or a hoof that can't reach is reported.
+function solveStrict(leg, t) {
+  const c = CHAINS[leg.chain], [A, B, C] = c.pv.map(n => RIG.pv[n]), L = LIMITS[leg.chain];
+  const r = ik2(A, B, C, fetlockTarget(leg, t, 0), c.bend, L[1]);
+  const want = t.phi - r.a1 - r.a2, why = [];
+  if (r.short > 0.05) why.push(`can't reach (${f(r.short)}u short)`);
+  [r.a1, r.a2, want].forEach((a, i) => { if (a < L[i][0] - 0.5 || a > L[i][1] + 0.5) why.push(`${JNAMES[leg.chain][i]} ${f(a)}° is past its limit`); });
+  return { ang: [r.a1, r.a2, clamp(want, ...L[2])], why };
+}
+function hoofLow(leg, a) {  // the lowest point of the hoof outline, world y
+  const c = CHAINS[leg.chain], [A, B, C] = c.pv.map(n => RIG.pv[n]), off = leg.far ? RIG.farOff[leg.chain] : { x: 0, y: 0 };
+  let y = -Infinity;
+  for (const q of RIG.hoofPts[leg.chain]) y = Math.max(y, rotPt(rotPt(rotPt(q, C, a[2]), B, a[1]), A, a[0]).y);
+  return y + off.y;
+}
+// One hoof from P to Q (both on the ground): it lifts, travels on a low arc, and the leg is solved
+// at each in-between. Time-symmetric, so the same frames reversed carry it back from Q to P.
+function hoofMove(leg, P, Q) {
+  const n = idle.hoofFrames, frames = [], why = [];
+  for (let k = 1; k <= n; k++) {
+    const v = k / (n + 1), s = (1 - Math.cos(Math.PI * v)) / 2;
+    const t = { x: P.x + (Q.x - P.x) * s, y: P.y + (Q.y - P.y) * s - idle.lift * Math.sin(Math.PI * v), phi: P.phi + (Q.phi - P.phi) * s };
+    const r = solveStrict(leg, t);
+    r.why.forEach(w => why.push(`frame ${k}: ${w}`));
+    const low = hoofLow(leg, r.ang);
+    if (low > RIG.ground + 0.5) why.push(`frame ${k}: hoof ${f(low - RIG.ground)}u into the ground`);
+    frames.push(r.ang);
+  }
+  return { frames, why };
+}
+// Which hoof goes first when two or more move: a resting (tipped) hoof is picked up first, a hoof
+// that ends resting goes down last; otherwise the longer move leads.
+function legOrder(a, b, legs) {
+  const tipped = (st, l) => Math.abs(legTarget(st, l).phi) > 0.01;
+  const rank = l => (tipped(a, l) ? 0 : tipped(b, l) ? 2 : 1);
+  const dist = l => Math.abs(legTarget(b, l).x - legTarget(a, l).x);
+  return [...legs].sort((x, y) => rank(x) - rank(y) || dist(y) - dist(x));
+}
+function legGroup(leg, ang) {  // the markup of one leg layer, as in the 2.5.1 stance groups
+  const o = {};
+  if (leg.key === 'hindNear') return useP('bumper-hind', o) + legSVG(leg, ang, o);
+  if (leg.key === 'foreNear') return useP('bumper-front', o) + legSVG(leg, ang, o);
+  return legSVG(leg, ang, o);
+}
+function stanceWhy(st) {  // a still leg is a stance's own group: it must stand within BAKE_TOL
+  const pose = standPose(st, 'Relaxed', 'tail-hang');
+  return LEGS.map(l => [l, RIG.ground - toeWorld(l, pose.legs[l.key], 0).y]).filter(([, g]) => Math.abs(g) > BAKE_TOL)
+    .map(([l, g]) => `${st}: resting ${l.label} hoof ${f(Math.abs(g))}u ${g > 0 ? 'above' : 'below'} the ground`);
+}
+function pairWhy(a, b) {
+  const legs = legsThatDiffer(a, b), why = [...stanceWhy(a), ...stanceWhy(b)];
+  if (!legs.length) why.push('the two stances are the same');
+  const moves = legs.map(l => ({ leg: l, ...hoofMove(l, legTarget(a, l), legTarget(b, l)) }));
+  moves.forEach(m => m.why.forEach(w => why.push(`${m.leg.label} ${w}`)));
+  return { legs, moves, why };
+}
+// Head ladder: the four rungs with in-betweens, interpolated in withers and poll angle. The biggest
+// gap (Low → Graze) gets IDLE.headInbetweens; the others get as many as keep the same step size.
+function headLadder() {
+  const rungs = LADDER.map(neckAngles);
+  const gaps = rungs.slice(1).map((r, i) => Math.max(Math.abs(r[0] - rungs[i][0]), Math.abs(r[1] - rungs[i][1])));
+  const stepDeg = Math.max(...gaps) / (idle.headInbetweens + 1), out = [{ rung: LADDER[0], n: rungs[0] }];
+  gaps.forEach((g, i) => {
+    const m = Math.max(0, Math.ceil(g / stepDeg - 1e-6) - 1), p = rungs[i], q = rungs[i + 1];
+    for (let k = 1; k <= m; k++) { const t = k / (m + 1); out.push({ n: [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t] }); }
+    out.push({ rung: LADDER[i + 1], n: q });
+  });
+  return out;
+}
+// Nibble: the poll turned ±IDLE.nibbleAngle at Graze. Where that would push the muzzle into the
+// grass, the neck lifts just enough to keep it GRAZE.clear above (a little tug).
+function nibbleFrames() {
+  const g = grazeAngles(), goal = RIG.ground - GRAZE.clear, out = [];
+  for (const d of [idle.nibbleAngle, -idle.nibbleAngle]) {
+    if (!d) continue;
+    const n = [g[0], g[1] + d];
+    if (muzzle(n).y > goal) {
+      let lo = n[0], hi = n[0] + 30;
+      for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (muzzle([m, n[1]]).y > goal) lo = m; else hi = m; }
+      n[0] = hi;
+    }
+    out.push(n);
+  }
+  return out;
+}
+function neckWhy(n) {
+  const why = [];
+  n.forEach((a, i) => { const L = LIMITS.neck[i]; if (a < L[0] - 0.5 || a > L[1] + 0.5) why.push(`${JNAMES.neck[i]} ${f(a)}° is past its limit`); });
+  const below = muzzle(n).y - RIG.ground;
+  if (below > 0.5) why.push(`muzzle ${f(below)}u below the grass`);
+  return why;
+}
+function bakeIdle() {
+  const problems = [], dropped = [], defs = [], o = {};
+  for (const p of PIECES) if (!RIG.has[p]) problems.push(`missing piece ${p}`);
+  const reach = RIG.ground - muzzle(grazeAngles()).y;  // as the 2.5.1 bake: Graze must reach the grass
+  if (reach > GRAZE.clear + 1) problems.push(`Graze: the muzzle stops ${f(reach)}u above the grass`);
+  const ladder = [], rungs = {};
+  headLadder().forEach((fr, i) => {
+    const why = neckWhy(fr.n);
+    if (why.length) problems.push(`head ladder frame ${i}${fr.rung ? ` (${fr.rung})` : ''}: ${why.join(', ')}`);
+    if (fr.rung) { rungs[slug(fr.rung)] = i; ladder.push(`hz-hd-${slug(fr.rung)}`); return; }
+    ladder.push(`hz-hi-${i}`);
+    defs.push(`    <g id="hz-hi-${i}">${neckSVG(fr.n, o)}</g>`);
+  });
+  const nibble = nibbleFrames().map((n, i) => {
+    const why = neckWhy(n);
+    if (why.length) problems.push(`nibble frame ${i}: ${why.join(', ')}`);
+    defs.push(`    <g id="hz-nb-${i}">${neckSVG(n, o)}</g>`);
+    return `hz-nb-${i}`;
+  });
+  const shifts = {};
+  let mv = 0, legFrames = 0;
+  for (const pr of allPairs()) {
+    if (!idle.shiftsOn.has(pr.key)) continue;
+    const { a, b } = pr, { legs, moves, why } = pairWhy(a, b);
+    if (why.length) { dropped.push(`${a} ↔ ${b}: ${why.join('; ')}`); continue; }
+    const ids = {};
+    for (const m of moves) {
+      const k = mv++;
+      ids[m.leg.key] = m.frames.map((ang, j) => { defs.push(`    <g id="hz-mv${k}-${j}">${legGroup(m.leg, ang)}</g>`); legFrames++; return `hz-mv${k}-${j}`; });
+    }
+    const dir = (x, y, fwd) => legOrder(x, y, legs).map(l => ({
+      leg: LKEY[l.key], frames: [...(fwd ? ids[l.key] : [...ids[l.key]].reverse()), `hz-st-${slug(y)}-${LKEY[l.key]}`] }));
+    shifts[`${slug(a)}>${slug(b)}`] = dir(a, b, true);
+    shifts[`${slug(b)}>${slug(a)}`] = dir(b, a, false);
+  }
+  if (problems.length) return { ok: false, problems, dropped };
+
+  const label = RIG.label.replace(/ \(remembered\)$/, ''), date = new Date().toISOString().slice(0, 10);
+  const manifest = {
+    version: 1, art: label, baked: date,
+    knobs: runtimeKnobs(),
+    bake: { headInbetweens: idle.headInbetweens, nibbleAngle: idle.nibbleAngle, lift: idle.lift, hoofFrames: idle.hoofFrames },
+    tails: { rest: 'hang', fwd: 'swish-fwd', back: 'swish-back' },
+    ladder, rungs, nibble, shifts,
+  };
+  const json = '{\n' + Object.entries(manifest).map(([k, v]) => (k === 'shifts'
+    ? `  "shifts": {\n${Object.entries(v).map(([sk, sv]) => `    ${JSON.stringify(sk)}: ${JSON.stringify(sv)}`).join(',\n')}\n  }`
+    : `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`)).join(',\n') + '\n}';
+  const nShifts = Object.keys(shifts).length;
+  const counts = `${ladder.length}-frame head ladder (${ladder.length - LADDER.length} new) · ${nibble.length} nibble · ${nShifts} weight shifts (${legFrames} leg frames)`;
+  const text = `{# GENERATED — Phase 2.5.2 idle frames. Baked by prototypes/horse-posing-harness.html
+   ("Bake idle sprite") from ${label} on ${date}. Don't hand-edit the shapes: change the
+   art, or the harness's LADDER / SHIFTS / IDLE tables or Idle sliders, and bake again. The knob
+   values in the manifest ("knobs") are read live by static/horse-idle.js; safe to edit here.
+
+   Included after _horse_sprite.html, and only where the horses idle (Fancy poem permalinks with
+   Horse Animations on). The frames <use> that file's hz-pc-* pieces and its hz-st / hz-hd / hz-tl
+   poses, so bake both from the same art.
+     hz-hi-<n>       head-ladder in-betweens (the rungs are the hz-hd-* heads; "ladder" lists all)
+     hz-nb-<n>       nibble frames at Graze
+     hz-mv<m>-<k>    one hoof in the air: move m, frame k (a leg layer: -ff / -hf / -hn / -fn)
+   ${counts}.${dropped.length ? `\n   Dropped (wouldn't solve): ${dropped.join(' · ')}` : ''} #}
+<svg class="horse-idle-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+${defs.join('\n')}
+  </defs>
+</svg>
+<script type="application/json" id="hz-idle-manifest">
+${json}
+<\/script>
+`;
+  return { ok: true, text, manifest, dropped, counts, label };
+}
+
+// ── Idle mode: production markup + the real runtime ──
+// horse_svg() as macros.html emits it, plus the data-pose attribute 2.5.2 step 3 adds. Keep in step.
+function poseChip(name, coat, rev, p) {
+  const L = 'transform="translate(-39,-28.6) scale(.26)"', R = 'transform="translate(-143,-28.6) scale(.26)"';
+  return `<span class="poem-horse coat-${coat}${rev ? ' rev' : ''}"><svg class="hz" aria-hidden="true" data-pose="${p.stance} ${p.head} ${p.tail}">` +
+    `<use href="#hz-st-${p.stance}-ff" class="hz-shade" ${L}/><svg class="hz-r" x="100%" overflow="visible"><use href="#hz-st-${p.stance}-hf" class="hz-shade" ${R}/>` +
+    `<use href="#hz-tl-${p.tail}" ${R}/></svg><rect class="hz-bar" x="0" y="0" width="100%" height="26"/><svg class="hz-r" x="100%" overflow="visible">` +
+    `<use href="#hz-st-${p.stance}-hn" ${R}/></svg><use href="#hz-st-${p.stance}-fn" ${L}/><use href="#hz-hd-${p.head}" ${L}/></svg>` +
+    `<span class="hz-word">${esc(name)}</span></span>`;
+}
+const randomPose = () => ({ stance: slug(pick(STANCE_WEIGHTS)), head: slug(pick(NECK_WEIGHTS)), tail: slug(pick(TAIL_WEIGHTS)) });
+function buildIdleRows() {
+  $('#idle-zoom').innerHTML = poseChip('Arkle', ui.coat, false, { stance: 'square', head: 'relaxed', tail: 'hang' });
+  const lines = [NAMES.slice(0, 5), NAMES.slice(5, 10), NAMES.slice(10)];
+  let i = 0;
+  $('#row-idle').innerHTML = lines.map(ln => `<p>${ln.map(n => poseChip(n, COATS[(i++ * 5) % COATS.length], Math.random() < 0.5, randomPose())).join(' ')}</p>`).join('');
+}
+const stripJinja = t => t.replace(/\{#[\s\S]*?#\}\s*/g, '');
+// Bake both sprites in memory from the loaded art and put them on the page as the site would.
+function injectIdleSprites() {
+  const main = bakeSprite(), id = main.ok ? bakeIdle() : null;
+  if (!main.ok || !id.ok) {
+    $('#idle-sprites').innerHTML = '';
+    idle.report = `<span class="bad">Can't preview:</span> ${esc((main.ok ? id.problems : main.problems).join(' · '))}`;
+    return null;
+  }
+  $('#idle-sprites').innerHTML = stripJinja(main.text) + stripJinja(id.text);
+  $$('#idle-sprites [id^="hz-pc-"]').forEach(e => e.remove());  // #rig-defs already has the pieces, same ids
+  idle.report = `Previewing ${esc(id.counts)} from ${esc(id.label)} (idle sprite ${f(id.text.length / 1024)} KB raw)` +
+    (id.dropped.length ? `<br><span class="bad">Dropped:</span> ${esc(id.dropped.join(' · '))}` : '');
+  return id;
+}
+function restartIdle() {
+  if (!window.hzIdle) { $('#idle-warn').innerHTML = '<span class="bad">../static/horse-idle.js didn’t load.</span> Open the harness from the repo’s prototypes/ folder.'; return; }
+  const ok = hzIdle.init({ force: idle.force, knobs: runtimeKnobs() });
+  if (ok && !idle.auto) hzIdle.knobs().maxMoving = 0;
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('#idle-warn').innerHTML = (RIG && RIG.label.startsWith('built-in') ? 'This is the built-in template, not the site’s art: load the art <code>_horse_sprite.html</code> was baked from (see its header) before you judge or bake. ' : '') +
+    (ok ? '' : rm && !idle.force ? '<b>Reduce Motion is on</b>, so the runtime stays still, as it will on the site. Tick “play even with Reduce Motion on” to preview.' : '<span class="bad">The runtime didn’t start</span> (no sprite or manifest: see the report under the horses).');
+  renderIdleLog();
+}
+function idleRefresh(rows) { injectIdleSprites(); if (rows) buildIdleRows(); restartIdle(); renderShiftList(); }
+function renderIdleLog() {
+  if (ui.mode !== 'idle') return;
+  $('#readout').innerHTML = `${idle.report}<div id="idle-log">${idle.log.map(esc).join('\n') || 'Idles show up here as they play.'}</div>`;
+}
+function onIdleEvent(e) {
+  const d = e.detail || {}, name = (e.target.querySelector('.hz-word') || {}).textContent || '?';
+  if (e.type === 'hz-idle-start') {
+    const what = d.kind === 'graze' ? `${d.from.head} → graze → ${d.to.head}` : d.kind === 'shift' ? `${d.from.stance} → ${d.to.stance}` : `tail from ${d.from.tail}`;
+    idle.log.unshift(`${new Date().toLocaleTimeString()}  ${name.padEnd(16)} ${d.kind.padEnd(6)} ${what}  (${d.frames} frames, ${f(d.frames / hzIdle.knobs().fps)}s)`);
+    idle.log.length = Math.min(idle.log.length, 10);
+    renderIdleLog();
+  }
+}
+function renderShiftList() {
+  if (!RIG) return;
+  $('#shift-list').innerHTML = allPairs().map(pr => {
+    const on = idle.shiftsOn.has(pr.key), why = pairWhy(pr.a, pr.b).why;
+    return `<div class="srow${on ? '' : ' off'}"><label><input type="checkbox" data-pair="${esc(pr.key)}"${on ? ' checked' : ''}> ${esc(pr.a)} ↔ ${esc(pr.b)}</label>` +
+      `<span class="legs">${pr.legs} leg${pr.legs === 1 ? '' : 's'}</span>` +
+      `<button type="button" data-shift="${esc(pr.a)}|${esc(pr.b)}"${on && !why.length ? '' : ' disabled'}>→</button>` +
+      `<button type="button" data-shift="${esc(pr.b)}|${esc(pr.a)}"${on && !why.length ? '' : ' disabled'}>←</button>` +
+      (why.length ? `<span class="why">won’t solve: ${esc(why.join('; '))}</span>` : '') + '</div>';
+  }).join('');
+}
+const zoomChip = () => $('#idle-zoom .poem-horse');
+const chipPose = chip => { const [stance, head, tail] = chip.querySelector('.hz').getAttribute('data-pose').split(' '); return { stance, head, tail }; };
+function wireIdleUI() {
+  const slider = ([k, lbl, lo, hi, st]) => `<div class="row"><span class="lbl">${lbl}</span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${idle[k]}" data-i="${k}"><output data-io="${k}">${idle[k]}</output></div>`;
+  $('#idle-sliders-run').innerHTML = IDLE_SLIDERS.filter(s => !s[5]).map(slider).join('');
+  $('#idle-sliders-bake').innerHTML = IDLE_SLIDERS.filter(s => s[5]).map(slider).join('');
+  $$('#panel-idle input[data-i]').forEach(inp => {
+    const k = inp.dataset.i, bake = IDLE_SLIDERS.find(s => s[0] === k)[5];
+    inp.addEventListener('input', () => {
+      idle[k] = +inp.value; document.querySelector(`output[data-io="${k}"]`).textContent = inp.value;
+      if (!bake && window.hzIdle && hzIdle.knobs()) {  // live: the runtime reads its knobs object every frame
+        Object.assign(hzIdle.knobs(), runtimeKnobs());
+        if (!idle.auto) hzIdle.knobs().maxMoving = 0;
+      }
+    });
+    if (bake) inp.addEventListener('change', () => idleRefresh(false));
+  });
+  $('#panel-idle').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || !window.hzIdle) return;
+    if (b.dataset.play) hzIdle.play(zoomChip(), b.dataset.play);
+    if (b.dataset.herd) $$('#row-idle .poem-horse').forEach(c => hzIdle.play(c, b.dataset.herd));
+    if (b.dataset.shift) {
+      const [a, z] = b.dataset.shift.split('|'), c = zoomChip();
+      hzIdle.setPose(c, { ...chipPose(c), stance: slug(a) });
+      requestAnimationFrame(() => hzIdle.play(c, 'shift', { to: slug(z) }));
+    }
+  });
+  $('#shift-list').addEventListener('change', e => {
+    const k = e.target.dataset.pair;
+    if (!k) return;
+    if (e.target.checked) idle.shiftsOn.add(k); else idle.shiftsOn.delete(k);
+    idleRefresh(false);
+  });
+  $('#idle-reroll').addEventListener('click', () => { buildIdleRows(); restartIdle(); });
+  $('#idle-auto').addEventListener('change', e => { idle.auto = e.target.checked; restartIdle(); });
+  $('#idle-force').addEventListener('change', e => { idle.force = e.target.checked; restartIdle(); });
+  $('#idle-copy').addEventListener('click', async () => {
+    const keys = Object.keys(IDLE), pairs = allPairs().filter(p => idle.shiftsOn.has(p.key));
+    const txt = `const SHIFTS = [\n${pairs.map(p => `  [${JSON.stringify(p.a)}, ${JSON.stringify(p.b)}],`).join('\n')}\n];\n` +
+      `const IDLE = {\n  ${keys.map(k => `${k}: ${idle[k]}`).join(', ')},\n};`;
+    const out = $('#idle-out'); out.hidden = false; out.value = txt; out.select();
+    try { await navigator.clipboard.writeText(txt); } catch (err) { /* the textarea is the fallback */ }
+  });
+  document.addEventListener('hz-idle-start', onIdleEvent);
+}
+
 // ── Main loop ───────────────────────────────────────────────────────────────
 let walkT0 = performance.now(), walkPausedAt = null, lastFrame = -1, herdT0 = performance.now(), herdPausedAt = null, sweep = null, dirty = true;
 let walkStats = '';
 function currentPose(frame) {
-  if (ui.mode === 'stand') return standPose(ui.stand.stance, ui.stand.neck, ui.stand.tail);
+  if (ui.mode === 'stand' || ui.mode === 'idle') return standPose(ui.stand.stance, ui.stand.neck, ui.stand.tail);
   if (ui.mode === 'walk') return walkPose(frame / ui.walk.frames);
   return jointsPose();
 }
@@ -777,7 +1164,7 @@ function tick(now) {
     const pose = currentPose(frame);
     renderStage(pose);
     renderOnion(Math.floor(frame / ui.walk.frames * 8) + 1);
-    readout(pose);
+    if (ui.mode !== 'idle') readout(pose);
     chipSets.C = spriteSet('C', pose);
     $('#row-current').style.setProperty('--bob', f((pose.bob || 0) * S) + 'px');
     $('#row-current').style.setProperty('--wbob', wordBob((pose.bob || 0) * S) + 'px');
@@ -855,8 +1242,12 @@ function stepSweep(now) {
 function setMode(m) {
   ui.mode = m;
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  for (const p of ['stand', 'walk', 'joints']) $('#panel-' + p).hidden = p !== m;
-  $('#panel-title').textContent = { stand: 'Stand', walk: 'Walk', joints: 'Joints' }[m];
+  for (const p of ['stand', 'walk', 'idle', 'joints']) $('#panel-' + p).hidden = p !== m;
+  $('#panel-title').textContent = { stand: 'Stand', walk: 'Walk', idle: 'Idle', joints: 'Joints' }[m];
+  $('#stage').toggleAttribute('hidden', m === 'idle');  // an <svg>: .hidden isn't a property there
+  $('#stage-toggles').hidden = m === 'idle';
+  $('#idle-stage').hidden = m !== 'idle';
+  if (m === 'idle') renderIdleLog();
   if (m === 'joints') {  // start from whatever was on screen
     const pose = currentPoseFor(lastMode);
     ui.joints.legs = pose.legs; ui.joints.neck = pose.neck; ui.joints.tail = pose.tail; ui.joints.bob = pose.bob || 0;
@@ -877,7 +1268,9 @@ function btnGroup(sel, options, get, set) {
 function wireUI() {
   $$('.tabs button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
   $('#coat').innerHTML = COATS.map(c => `<option>${c}</option>`).join('');
-  $('#coat').addEventListener('change', e => { ui.coat = e.target.value; dirty = true; });
+  $('#coat').addEventListener('change', e => {
+    ui.coat = e.target.value; dirty = true;
+    const z = zoomChip(); if (z) z.className = z.className.replace(/coat-\w+/, 'coat-' + ui.coat); });
   const tog = (id, key) => $(id).addEventListener('change', e => { ui[key] = e.target.checked; dirty = true; });
   tog('#t-dots', 'dots'); tog('#t-shade', 'shade'); tog('#t-debug', 'debug'); tog('#t-ref', 'ref'); tog('#t-face', 'face');
   $('#t-onion').addEventListener('change', e => { ui.onion = e.target.value; dirty = true; });
@@ -909,7 +1302,8 @@ function wireUI() {
     for (const r of ['#row-walk', '#row-current']) { if (ui.word) $(r).dataset.word = ui.word; else delete $(r).dataset.word; }
     dirty = true; lastHerdFrame = -1; });
   $('#reroll').addEventListener('click', reroll);
-  $('#bake-btn').addEventListener('click', openBake);
+  $('#bake-btn').addEventListener('click', () => openBake('sprite'));
+  $('#bake-idle-btn').addEventListener('click', () => openBake('idle'));
   $('#bake-close').addEventListener('click', () => { $('#bake-panel').hidden = true; });
   $('#bake-copy').addEventListener('click', async () => {
     const t = $('#bake-out'); t.select();
@@ -917,9 +1311,10 @@ function wireUI() {
   $('#bake-dl').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([$('#bake-out').value], { type: 'text/html' }));
-    a.download = '_horse_sprite.html'; a.click();
+    a.download = bakeKind === 'idle' ? '_horse_idle_sprite.html' : '_horse_sprite.html'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
   buildJointSliders();
+  wireIdleUI();
   $('#j-sweep').addEventListener('click', () => (sweep ? stopSweep() : startSweep(jointList().map(j => j.id))));
   $('#j-zero').addEventListener('click', () => { for (const j of jointList()) j.set(0); ui.joints.bob = 0; $('#j-bob').value = 0; syncJointOutputs(); dirty = true; });
   $('#j-copy').addEventListener('click', async () => {
@@ -957,6 +1352,7 @@ function install(text, label) {
   $('#reset-src').hidden = label.startsWith('built-in');
   $('#warn').textContent = rig.warn.length ? `Not found (optional): ${rig.warn.join(', ')}` : '';
   renderGuides(); buildStaticRows(); if (ui.mode === 'walk') computeWalkStats();
+  if (!headless) idleRefresh(true);
   dirty = true; lastHerdFrame = -1;
   return true;
 }
@@ -964,11 +1360,13 @@ function buildRigDefsAgain() { const cur = RIG; const again = buildRig(cur.src, 
 function useBuiltIn() { install(document.getElementById('embed-template').textContent.trim(), 'built-in horse-parts-template.svg'); }
 
 // ── Start ───────────────────────────────────────────────────────────────────
+const headless = /^#bake/.test(location.hash);
+document.body.classList.add('view-fancy');  // horse-idle.js only runs on Fancy pages
 wireUI();
 setMode('stand');
 addEventListener('DOMContentLoaded', () => {  // the embedded data sits below this script
-  const bake = location.hash.match(/^#bake=(.+)$/);
-  if (bake) { headlessBake(decodeURIComponent(bake[1])); return; }
+  const bake = location.hash.match(/^#bake(-idle)?=(.+)$/);
+  if (bake) { headlessBake(decodeURIComponent(bake[2]), bake[1] ? 'idle' : 'sprite'); return; }
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('posable-horse-svg') || 'null'); } catch (e) {}
   if (!(saved && install(saved.text, saved.name + ' (remembered)'))) useBuiltIn();
