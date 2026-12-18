@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  {% for page in pages %}<url><loc>https://poet.horse{{ page }}</loc></url>
+  {% endfor %}{% for poem in poems %}<url>
+    <loc>https://poet.horse/p/{{ poem.short_code }}</loc>
+    {% set ts = poem.edited_at or poem.published_at %}{% if ts %}<lastmod>{{ ts | w3cdate }}</lastmod>{% endif %}
+  </url>
+  {% endfor %}
+</urlset>

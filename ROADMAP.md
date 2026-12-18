@@ -191,6 +191,7 @@ These came out of the step-5 audit of the current codebase. They're not bugs to 
 
 ### Bugs (small, drop into next available PR)
 
+- **Tag links on poem pages don't filter Browse.** `templates/poem.html` links tags as `/browse?tag=<slug>`, but `browse()` reads `request.args.getlist('tags')`, so a tag click shows the unfiltered list. Fix: link `?tags=<slug>`. Found 2026-12-18 (robots.txt session).
 - ~~**Fancy-view print: horse names print grey, and the title shadow prints.**~~ ✅ **Fixed 2026-11-10** (2.5.1 close-out, PR #130; print preview verified by Clover). Found by Clover in the 2.5.1 live test, 2026-09-15. Both predated 2.5.1.
   1. `static/print.css` forces `.poem-horse { color: #0f0c06 !important }`. Since 2.4 the name is a child `.hz-word` with its own `color: var(--fg)` (`style.css`, `body.view-fancy .poem-horse .hz-word`), so light-text coats print light grey. Fix: target `.poem-horse .hz-word` in `print.css` too.
   2. The Fancy skin's `text-shadow` on the title and date line (1.12, e.g. `body.view-fancy .poem-view-title`) is never reset in print. Fix: `text-shadow: none` in `print.css`.

@@ -19,6 +19,9 @@ submissions.json
 data/horses.json.gz
 horses_compressed.json.gz
 
+# Hosted third-party files (e.g. /howardthesis/) — uploaded by SFTP, not committed
+hosted/
+
 # macOS
 .DS_Store
 
