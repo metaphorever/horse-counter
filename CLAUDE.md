@@ -294,7 +294,13 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - `horse-shimmer.js` hides the famous band on `hz-idle-start` and rebuilds its mask on `hz-idle-end`.
   - Verified locally in Playwright Chromium and WebKit: the cap holds; off-screen chips stay still; every chip ends in a pool pose; WebKit repaints frames and the rebuilt band (pixel-checked); reduced motion and JS off stay static; no idle assets on any other page or with animations off; no page errors.
   - **Live 2026-12-18 (#141 + #144) and verified by Clover the same day: all five holds passed. 2.5.2 is CLOSED** (`sessions/2026-12-18-phase-2.5.2-close.md`).
-  - **Next: spec Phase 2.5.3, Roam Free** (walk cycle + wander, permalink only; Formation ↔ Roam Free button + auto-release; bob toggle; frame-swap question) · Opus · high.
+  - ~~**Next: spec Phase 2.5.3, Roam Free**~~ Done 2026-12-18, below.
+- **2026-12-18: Phase 2.5.3 Roam Free specced** (`spec/phase-2.5.3-roam-free.md`; log `sessions/2026-12-18-phase-2.5.3-spec.md`). No code.
+  - *Clover decisions:* horses roam the **whole page**, steering round its boxes (groundwork for the carrot toy's pathfinding). **Bob on**: only the pinned walk is baked, no bob toggle. **Auto-release** a minute after the last horse has been on screen. The **control** shows the mode, is there from load with a very quiet countdown, and sits on the right of the public tags box. **Clicking a roaming horse** parks it and opens its popover. A **Roam after reading** profile setting turns auto-release off; the permalink control is for that page load only.
+  - *Claude proposed, Clover confirmed:* **walk only**, hurrying home faster than the legs; the trot only if that looks wrong.
+  - Claude's design: chips move by `transform` from their slot (no reflow); a separate obstacle map; steering = push away + slide along a box's edge, with a fade-home safety net; paused horses idle; `suspend`/`resume` on `horse-idle.js`; generated `_horse_walk_sprite.html`; new `static/horse-roam.js`.
+  - Housekeeping: PRs #24, #25 and #46 closed as superseded; #46's missing session log is in #146; #127's rate-limit bug note folded into ROADMAP (low priority).
+  - **Next: 2.5.3 build step 1** (harness walk bake + Roam mode running the real `horse-roam.js`), then Clover's design check · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).

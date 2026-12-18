@@ -5,7 +5,8 @@
 **Status:** overview FINAL; **asset shape AMENDED 2026-09-10** (posable segments,
 posed and baked by Claude — see 2.5.1); **sub-phases AMENDED 2026-12-18** (2.5.2 is
 now idle animations, the walk cycle moves to 2.5.3 — see the amendment just below);
-2.5.1 closed 2026-11-10; 2.5.2 specced (`spec/phase-2.5.2-idle-animations.md`)
+2.5.1 closed 2026-11-10; 2.5.2 closed 2026-12-18 (`spec/phase-2.5.2-idle-animations.md`);
+2.5.3 specced 2026-12-18 (`spec/phase-2.5.3-roam-free.md`)
 **Promotes:** the "Fancy-mode motion + roaming sub-toggles" backlog item (Clover, 2026-05-23)
 
 This is the umbrella for bringing the Fancy-view horses to life: varied static
@@ -50,6 +51,11 @@ for history):
   2.5.1's static poses.
 - **"Find their way back"** vs this document's "avoidance only, no route-planning":
   settle at 2.5.3. Walking home while steering around obstacles may be all it needs.
+  **Settled in the 2.5.3 spec:** the page's boxes are all rectangles, so steering
+  (push away + slide along an edge) gets a horse home with no route planner, plus a
+  fade-home safety net. The 2.5.3 spec also settles gaits (walk only; trot only if
+  hurrying home looks wrong), the bob (on, no toggle), the arena (the whole page), and
+  the control's place (the tags box, not the top of the page).
 
 ---
 
@@ -163,7 +169,7 @@ still gets ordinary `<use>` refs, no JS posing. Full rationale and measurements 
 3. **2.5.3 Roam Free** *(amended 2026-12-18; was "Wander")* — the walk cycle; break
    chips out of inline flow onto the page; the roaming controller (random drift,
    edge + obstacle avoidance, pauses to graze); the Formation ↔ Roam Free button and
-   auto-release. *Spec after 2.5.2 ships.*
+   auto-release. *Full spec: `spec/phase-2.5.3-roam-free.md`.*
 
 ---
 
