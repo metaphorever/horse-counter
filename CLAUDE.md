@@ -301,7 +301,7 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - Claude's design: chips move by `transform` from their slot (no reflow); a separate obstacle map; steering = push away + slide along a box's edge, with a fade-home safety net; paused horses idle; `suspend`/`resume` on `horse-idle.js`; generated `_horse_walk_sprite.html`; new `static/horse-roam.js`.
   - Housekeeping: PRs #24, #25 and #46 closed as superseded; #46's missing session log is in #146; #127's rate-limit bug note folded into ROADMAP (low priority).
   - ~~**Next: 2.5.3 build step 1**~~ Done 2026-12-18, below.
-- **2026-12-18: 2.5.3 build step 1 done** (`sessions/2026-12-18-phase-2.5.3-build-step-1.md`). Prototype, generated and runtime files only; no template includes any of it yet. Merged + deployed on Clover's pre-authorization (named override in the log), so the design check can start from master.
+- **2026-12-18: 2.5.3 build step 1 done** (#148; `sessions/2026-12-18-phase-2.5.3-build-step-1.md`). Prototype, generated and runtime files only; no template includes any of it yet. Merged + deployed on Clover's pre-authorization (named override in the log), so the design check can start from master.
   - The harness has **Bake walk sprite…** (`#bake-walk=` headless) and a **Roam** mode: a mock permalink at true chip size running the real `static/horse-roam.js` + `horse-idle.js`, with outlines, a page width picker, live knobs, a 10s preview release wait and Copy settings.
   - `templates/_horse_walk_sprite.html` (generated): 16 pinned frames, walk heads, and a manifest (bob, tails, speed, `startFrom`/`stopTo`/`nearest`, knobs). 25KB raw, 2.7KB gzipped.
   - `horse-idle.js` gained `suspend(chip, cb)` / `resume(chip)`; it is otherwise unchanged.
