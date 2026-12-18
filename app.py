@@ -264,6 +264,31 @@ def resolve_view() -> tuple[str, bool]:
     return mode, decided
 
 
+# ── Horse Animations (Phase 2.5.2) ─────────────────────────────────────────────
+# A Fancy-only sub-choice: whether the horses on a poem permalink play the
+# occasional idle (tail swish, graze dip, weight shift). On by default. Reduced
+# motion overrides it in the browser without changing the saved choice.
+HORSE_ANIM_VALUES  = ('on', 'off')
+DEFAULT_HORSE_ANIM = True
+
+
+def resolve_horse_anim() -> bool:
+    """Horse Animations on/off: signed-in pref -> horse_anim cookie -> default on.
+
+    Same precedence as resolve_view(). The pref is a bool (`horse_animations`);
+    the cookie is 'on' / 'off'.
+    """
+    user = g.get('current_user')
+    if user is not None:
+        pref = get_preferences(user['id']).get('horse_animations')
+        if isinstance(pref, bool):
+            return pref
+    cookie = request.cookies.get('horse_anim')
+    if cookie in HORSE_ANIM_VALUES:
+        return cookie == 'on'
+    return DEFAULT_HORSE_ANIM
+
+
 # Display / reading surfaces — where the skin is most dramatic, and the only
 # pages that show the first-run picker strip. Workhorse pages (editor, admin,
 # account forms, count, legal) just carry the collapsed nav control.
@@ -293,6 +318,7 @@ def inject_globals():
         'tumblr_auth':           tumblr.authenticated,
         'blog_name':             TUMBLR_BLOG_NAME,
         'view_mode':             view_mode,
+        'horse_anim':            resolve_horse_anim(),
         'view_decorated':        view_mode in ('fancy', 'plain') and not is_admin_page,
         'picker_decided':        picker_decided,
         'display_surface':       is_display_surface(),
@@ -558,6 +584,7 @@ _USER_PREF_WRITES = {
     'poem_view_mode':    lambda v: v if v in VIEW_MODES else None,
     'view_decided':      lambda v: True if v is True else None,
     'strip_empty_lines': lambda v: bool(v) if isinstance(v, bool) else None,
+    'horse_animations':  lambda v: v if isinstance(v, bool) else None,
 }
 
 
@@ -592,9 +619,10 @@ def me_preferences():
 def set_view_mode():
     """Set / try the site-wide display mode, and/or decide the first-run picker.
 
-    Works without JavaScript. Two independent form inputs:
+    Works without JavaScript. Independent form inputs:
       - `mode`   — set the active display mode (a "try it on" click; leaves the
                    first-run picker open so the visitor can keep sampling).
+      - `anim`   — 'on' / 'off': Horse Animations, Fancy's sub-choice (2.5.2).
       - `decide` — '1' puts the first-run picker away for good (Save or dismiss);
                    the active mode is whatever was last set.
 
@@ -602,6 +630,7 @@ def set_view_mode():
     Redirects back to the originating page (same-site only).
     """
     mode   = request.form.get('mode', '')
+    anim   = request.form.get('anim', '')
     decide = request.form.get('decide') == '1'
     user   = g.get('current_user')
 
@@ -616,6 +645,10 @@ def set_view_mode():
         resp.set_cookie('view_mode', mode, max_age=one_year, samesite='Lax')
         if user is not None:
             update_preferences(user['id'], {'poem_view_mode': mode})
+    if anim in HORSE_ANIM_VALUES:
+        resp.set_cookie('horse_anim', anim, max_age=one_year, samesite='Lax')
+        if user is not None:
+            update_preferences(user['id'], {'horse_animations': anim == 'on'})
     if decide:
         resp.set_cookie('view_decided', '1', max_age=one_year, samesite='Lax')
         if user is not None:

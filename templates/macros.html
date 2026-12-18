@@ -15,10 +15,14 @@
    horse_pose.assign_pose(); each names a baked group in _horse_sprite.html
    (hz-st-<stance>-ff/-hf/-hn/-fn, hz-hd-<head>, hz-tl-<tail>). No pose (the JS
    infinite pasture calls horse_svg() bare) → the default below, which matches
-   horse_pose.DEFAULT_POSE. Shapes live in the sprite; this only references them. #}
+   horse_pose.DEFAULT_POSE. Shapes live in the sprite; this only references them.
+
+   data-pose="<stance> <head> <tail>" (2.5.2) is what static/horse-idle.js reads
+   to know the pose; it rewrites it after each idle. Keep this markup in step
+   with poseChip() in prototypes/horse-posing-harness.html. #}
 {% macro horse_svg(h=none) -%}
 {%- set p = h.pose if h and h.pose else {'stance': 'square', 'head': 'relaxed', 'tail': 'hang'} -%}
-<svg class="hz" aria-hidden="true"><use href="#hz-st-{{ p.stance }}-ff" class="hz-shade" transform="translate(-39,-28.6) scale(.26)"/><svg class="hz-r" x="100%" overflow="visible"><use href="#hz-st-{{ p.stance }}-hf" class="hz-shade" transform="translate(-143,-28.6) scale(.26)"/><use href="#hz-tl-{{ p.tail }}" transform="translate(-143,-28.6) scale(.26)"/></svg><rect class="hz-bar" x="0" y="0" width="100%" height="26"/><svg class="hz-r" x="100%" overflow="visible"><use href="#hz-st-{{ p.stance }}-hn" transform="translate(-143,-28.6) scale(.26)"/></svg><use href="#hz-st-{{ p.stance }}-fn" transform="translate(-39,-28.6) scale(.26)"/><use href="#hz-hd-{{ p.head }}" transform="translate(-39,-28.6) scale(.26)"/></svg>
+<svg class="hz" aria-hidden="true" data-pose="{{ p.stance }} {{ p.head }} {{ p.tail }}"><use href="#hz-st-{{ p.stance }}-ff" class="hz-shade" transform="translate(-39,-28.6) scale(.26)"/><svg class="hz-r" x="100%" overflow="visible"><use href="#hz-st-{{ p.stance }}-hf" class="hz-shade" transform="translate(-143,-28.6) scale(.26)"/><use href="#hz-tl-{{ p.tail }}" transform="translate(-143,-28.6) scale(.26)"/></svg><rect class="hz-bar" x="0" y="0" width="100%" height="26"/><svg class="hz-r" x="100%" overflow="visible"><use href="#hz-st-{{ p.stance }}-hn" transform="translate(-143,-28.6) scale(.26)"/></svg><use href="#hz-st-{{ p.stance }}-fn" transform="translate(-39,-28.6) scale(.26)"/><use href="#hz-hd-{{ p.head }}" transform="translate(-39,-28.6) scale(.26)"/></svg>
 {%- endmacro %}
 
 {% macro render_chip(h, linked=true) -%}

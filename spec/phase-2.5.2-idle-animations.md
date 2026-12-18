@@ -4,7 +4,8 @@
 **Depends on:** 2.5.1 (posable horse, baked sprite, per-render poses) — closed 2026-11-10
 **Status:** spec, 2026-12-18. **Build step 1 done 2026-12-18** (harness Idle mode, idle bake,
 `static/horse-idle.js`; see *Build notes* at the end). **Design check passed the same day**
-with the starting knobs and shift table. Step 3 (app wiring) is next.
+with the starting knobs and shift table. **Step 3 (app wiring) done 2026-12-18**
+(`sessions/2026-12-18-phase-2.5.2-app-wiring.md`); deploy + Clover's live test next.
 **Umbrella:** `spec/phase-2.5-horse-animation-overview.md` (amended the same day)
 
 ---
