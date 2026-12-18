@@ -300,7 +300,14 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - *Claude proposed, Clover confirmed:* **walk only**, hurrying home faster than the legs; the trot only if that looks wrong.
   - Claude's design: chips move by `transform` from their slot (no reflow); a separate obstacle map; steering = push away + slide along a box's edge, with a fade-home safety net; paused horses idle; `suspend`/`resume` on `horse-idle.js`; generated `_horse_walk_sprite.html`; new `static/horse-roam.js`.
   - Housekeeping: PRs #24, #25 and #46 closed as superseded; #46's missing session log is in #146; #127's rate-limit bug note folded into ROADMAP (low priority).
-  - **Next: 2.5.3 build step 1** (harness walk bake + Roam mode running the real `horse-roam.js`), then Clover's design check · Opus · high.
+  - ~~**Next: 2.5.3 build step 1**~~ Done 2026-12-18, below.
+- **2026-12-18: 2.5.3 build step 1 done** (#148; `sessions/2026-12-18-phase-2.5.3-build-step-1.md`). Prototype, generated and runtime files only; no template includes any of it yet. Merged + deployed on Clover's pre-authorization (named override in the log), so the design check can start from master.
+  - The harness has **Bake walk sprite…** (`#bake-walk=` headless) and a **Roam** mode: a mock permalink at true chip size running the real `static/horse-roam.js` + `horse-idle.js`, with outlines, a page width picker, live knobs, a 10s preview release wait and Copy settings.
+  - `templates/_horse_walk_sprite.html` (generated): 16 pinned frames, walk heads, and a manifest (bob, tails, speed, `startFrom`/`stopTo`/`nearest`, knobs). 25KB raw, 2.7KB gzipped.
+  - `horse-idle.js` gained `suspend(chip, cb)` / `resume(chip)`; it is otherwise unchanged.
+  - Measured: **38.1 px/s** (the hooves don't slide), a bob of 0–3px, stop swaps of ~8px a hoof (the spec's jump flag), and a 60-horse frame cost of ~1.9ms in Chromium / ~0.15ms in WebKit.
+  - Claude's calls: going home isn't capped by `maxWalking`; the fore fetlock limit went 30 → 32° (the walk's mid-stance wants 31.1°).
+  - **Next: Clover's design check in the harness** (8 questions in the log), then **step 3, app wiring** · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).

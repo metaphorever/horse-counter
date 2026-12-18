@@ -130,6 +130,78 @@
   #idle-log { white-space: pre; }
   #drop { position: fixed; inset: 0; background: rgba(122,53,32,.18); border: 4px dashed var(--accent); z-index: 50;
           display: grid; place-items: center; font: 700 22px system-ui; color: var(--accent); pointer-events: none; }
+  /* ── Roam mode (2.5.3): a mock poem permalink, Fancy, at true chip size ── */
+  #roam-stage { padding: 0; background: #556b2f; }
+  #roam-frame { margin: 0 auto; }
+  .roam-page { position: relative; overflow: clip; background: #6f8f3e repeating-linear-gradient(115deg, #6a8a3a 0 6px, #739543 6px 13px);
+    font-family: Georgia, serif; color: #fdf8f0; }
+  .roam-page .site-nav-bar { background: #f0ead8; border-bottom: 1px solid #c4a96b; }
+  .roam-page .site-nav { max-width: 820px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 14px; align-items: center;
+    font: 12px 'Courier Prime', 'Courier New', monospace; color: #5a7a2a; }
+  .roam-page .nav-logo { font: 700 18px Georgia, serif; color: #2d2316; margin-right: auto; }
+  .roam-page .container { max-width: 1200px; margin: 0 auto; padding: 24px 16px 32px; }
+  .roam-page .poem-view-head, .roam-page .poem-view-tags, .roam-page .poem-view-footer { max-width: 720px; margin-inline: auto; }
+  .roam-page header.poem-view-head { position: static; display: block; z-index: auto; background: none; border: 0; padding: 0; margin-bottom: 18px; }  /* not the harness's sticky header */
+  .roam-page .poem-view-title { margin: 0 0 8px; font: 700 1.8rem 'Playfair Display', Georgia, serif; color: #fdf8f0;
+    text-shadow: 0 1px 1px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.5); }
+  .roam-page .poem-view-attribution { margin: 0; font: .95rem 'Playfair Display SC', Georgia, serif; font-variant: small-caps; color: #e8d5b0;
+    text-shadow: 0 1px 3px rgba(0,0,0,.6); letter-spacing: .1em; }
+  .roam-page .poem-view-body { padding: 26px 0 12px; }
+  .roam-page .poem-block { width: fit-content; max-width: 100%; margin-inline: auto; }
+  .roam-page .poem-line-out { margin: 0; padding: 6px 0; font: 1.05rem 'Playfair Display', Georgia, serif; line-height: 4; }
+  .roam-page .poem-line-out:empty::before { content: '\00A0'; }
+  .roam-page .poem-horse { margin: 5px 20px; text-decoration: none; }  /* production: 5px var(--hz-gap-x) */
+  .roam-page .poem-view-tags, .roam-page .poem-view-footer { background: rgba(38,29,18,.86); border: 1px solid rgba(196,169,107,.95);
+    border-radius: 3px; color: #e8d5b0; }
+  .roam-page .poem-view-tags { margin-top: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .roam-page .poem-tag-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+  .roam-page .poem-tag-cat { font: 700 10px 'Courier Prime', 'Courier New', monospace; color: rgba(232,213,176,.72); text-transform: uppercase;
+    letter-spacing: .07em; min-width: 110px; }
+  .roam-page .poem-tag-list { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+  .roam-page .poem-tag { font: 13px 'Courier Prime', 'Courier New', monospace; color: #e8d5b0; text-decoration: none; padding: 2px 6px;
+    border-radius: 2px; border: 1px solid rgba(196,169,107,.6); }
+  .roam-page .poem-view-footer { margin-top: 18px; padding: 9px 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    font: 11px 'Courier Prime', 'Courier New', monospace; }
+  .roam-page .poem-view-footer code { color: #e8d5b0; }
+  .roam-page .poem-export-btns { margin-left: auto; display: flex; gap: 5px; }
+  .roam-page .poem-export-btn { font: 11px 'Courier Prime', 'Courier New', monospace; color: #e8d5b0; background: none;
+    border: 1px solid rgba(196,169,107,.55); border-radius: 2px; padding: 2px 7px; }
+  .roam-page .site-footer-bar { background: #f0ead8; border-top: 1px solid #c4a96b; }
+  .roam-page .site-footer { max-width: 820px; margin: 0 auto; padding: 20px 16px 24px; font: 12px 'Courier Prime', 'Courier New', monospace; color: #a08060; }
+  .roam-outlines { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+  .roam-outlines div { position: absolute; box-sizing: border-box; }
+  .roam-outlines .ob { border: 1px solid #ff3b30; }
+  .roam-outlines .pad { border: 1px dashed rgba(255,59,48,.7); }
+  .roam-outlines .arena { border: 2px dashed #3b8bff; }
+  .roam-outlines .ft { border: 1px dotted rgba(255,255,255,.75); }
+  .horse-popover { position: absolute; z-index: 500; width: 260px; background: #faf5e9; border-radius: 3px; color: #2d2316;
+    box-shadow: 3px 4px 16px rgba(0,0,0,.22), 0 0 0 1px rgba(139,105,20,.18); padding: 16px 16px 14px; font: 13px Georgia, serif; }
+  .horse-popover .popover-close { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 18px; }
+  .horse-popover .popover-name { font: 700 16px 'Playfair Display SC', Georgia, serif; margin-bottom: 6px; }
+  #roam-stats { font: 11px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+  #roam-log { white-space: pre; }
+
+  /* ── Roaming chips and the control: copy these to static/style.css at step 3 ──
+     (the .hz transform already reads --bob in this file's chip CSS; production's needs it added) */
+  .roam-page .poem-horse .hz-word { transform: translateY(var(--wbob, 0px)); }   /* the name rides the bob (production: on .hz-word) */
+  .poem-horse.hz-roaming { z-index: 3; }                               /* over the boxes it passes */
+  .poem-view-tags.hz-has-roam { display: block; }                      /* so the control can float beside the tag rows */
+  .poem-view-tags.hz-has-roam > .poem-tag-group + .poem-tag-group { margin-top: 6px; }
+  .poem-view-tags.hz-roam-box { min-height: 0; }
+  .poem-view-tags.hz-roam-box::after { content: ''; display: block; clear: both; }
+  .hz-roam-ctl { float: right; display: inline-flex; margin: -2px 0 6px 16px; border: 1px solid rgba(196,169,107,.6); border-radius: 2px;
+    font: 11px 'Courier Prime', 'Courier New', monospace; }
+  .hz-roam-opt { position: relative; overflow: hidden; background: none; border: 0; border-radius: 0; padding: 3px 9px; cursor: pointer;
+    font: inherit; color: rgba(232,213,176,.72); white-space: nowrap; }
+  .hz-roam-opt:hover { background: rgba(196,169,107,.14); color: #fdf8f0; }
+  .hz-roam-opt + .hz-roam-opt { border-left: 1px solid rgba(196,169,107,.6); }
+  .hz-roam-opt.hz-roam-current { font-weight: 700; color: #fdf8f0; }  /* like the View menu's current mode */
+  .hz-roam-opt.hz-roam-current::before { content: '\2713\00A0'; }
+  .hz-roam-fill { position: absolute; inset: 0; background: rgba(232,213,176,.16); transform: scaleX(0); transform-origin: left;
+    transition: transform .5s linear; pointer-events: none; }  /* the countdown: a faint tint filling over the wait */
+  .hz-roam-label { position: relative; }
+  @media (max-width: 520px) { .hz-roam-ctl { float: none; display: flex; width: max-content; margin: 0 0 8px auto; } }
+  .roam-narrow .hz-roam-ctl { float: none; display: flex; width: max-content; margin: 0 0 8px auto; }  /* the media query, for the 375px preview */
 </style>
 
 <header>
@@ -138,6 +210,7 @@
   <span id="source"></span>
   <button type="button" id="bake-btn" title="write templates/_horse_sprite.html from this art + the pose tables">Bake sprite…</button>
   <button type="button" id="bake-idle-btn" title="write templates/_horse_idle_sprite.html: idle frames + manifest">Bake idle sprite…</button>
+  <button type="button" id="bake-walk-btn" title="write templates/_horse_walk_sprite.html: the pinned walk + manifest">Bake walk sprite…</button>
   <button type="button" id="reset-src" hidden>Back to built-in template</button>
   <span id="warn"></span>
 </header>
@@ -146,6 +219,7 @@
   <p id="bake-status"></p>
   <textarea id="bake-out" rows="7" readonly spellcheck="false"></textarea>
   <p class="hint" id="bake-hint-sprite">Save this over <code>templates/_horse_sprite.html</code> (Download names it for you) and commit; the site's Fancy horses then pick from these poses. Every stance, head and tail in the tables is baked, weighted by STANCE_WEIGHTS / NECK_WEIGHTS / TAIL_WEIGHTS.</p>
+  <p class="hint" id="bake-hint-walk" hidden>Save this as <code>templates/_horse_walk_sprite.html</code> (Download names it for you). It's the walk on the Walk tab, always pinned (body bob on) and with the Relaxed head, whatever those buttons show. Bake it from the same art as <code>_horse_sprite.html</code>. The manifest carries the ground speed, the start/stop tables and the Roam slider values.</p>
   <p class="hint" id="bake-hint-idle" hidden>Save this as <code>templates/_horse_idle_sprite.html</code> (Download names it for you). Bake it from the same art as <code>_horse_sprite.html</code>: its frames use that file's pieces and poses. The manifest at the bottom carries the Idle slider values and the weight-shift pairs that are ticked.</p>
 </section>
 <div id="drop" hidden>Drop your exported parts SVG</div>
@@ -153,7 +227,7 @@
 <div class="wrap">
   <section class="card">
     <h2>
-      <span class="tabs"><button type="button" data-mode="stand">Stand</button><button type="button" data-mode="walk">Walk</button><button type="button" data-mode="idle">Idle</button><button type="button" data-mode="joints">Joints</button></span>
+      <span class="tabs"><button type="button" data-mode="stand">Stand</button><button type="button" data-mode="walk">Walk</button><button type="button" data-mode="idle">Idle</button><button type="button" data-mode="roam">Roam</button><button type="button" data-mode="joints">Joints</button></span>
       <span class="sp"></span>
       <label>coat <select id="coat"></select></label>
     </h2>
@@ -178,6 +252,7 @@
       <div class="chips-title">Idling herd: a poem at true chip size (26px barrel), production markup + <code>static/horse-idle.js</code></div>
       <div class="idle-poem" id="row-idle"></div>
     </div>
+    <div id="roam-stage" hidden><div id="roam-frame"><div id="roam-page" class="roam-page"></div></div></div>
     <div class="readout" id="readout"></div>
   </section>
 
@@ -222,6 +297,28 @@
       <textarea id="idle-out" rows="6" hidden readonly></textarea>
       <p class="hint">Copy settings gives the IDLE and SHIFTS tables as they are now, to paste over the ones in this file (or hand to Claude). Bake idle sprite… writes the same values into the manifest.</p>
     </div>
+    <div class="panel" id="panel-roam" hidden>
+      <p class="hint" id="roam-warn"></p>
+      <div class="btns"><button type="button" id="roam-rebuild">Reload the page</button><button type="button" id="roam-release">Let them out</button><button type="button" id="roam-home">Formation</button></div>
+      <p class="hint">The control on the page is the real one (<code>horse-roam.js</code> makes it); these buttons call the same thing without cancelling the countdown.</p>
+      <div id="roam-stats"></div>
+      <h3>Page</h3>
+      <div class="row"><span class="lbl">poem</span><select id="roam-poem"><option value="short">short (10 horses)</option><option value="medium" selected>three stanzas (24)</option><option value="long">long (60)</option></select><span></span></div>
+      <div class="row"><span class="lbl">page width</span><select id="roam-width"><option value="">fill the card</option><option>1200</option><option>768</option><option>375</option></select><span></span></div>
+      <label><input type="checkbox" id="roam-tags" checked> the poem has public tags</label><br>
+      <label><input type="checkbox" id="roam-autoroam" checked> Roam after reading (the countdown + auto-release)</label><br>
+      <label><input type="checkbox" id="roam-outlines"> obstacle outlines</label> &nbsp; <label><input type="checkbox" id="roam-feet"> horse footprints</label><br>
+      <label><input type="checkbox" id="roam-force"> play even with Reduce Motion on (preview only)</label>
+      <h3>Roaming (live)</h3>
+      <div id="roam-sliders-run"></div>
+      <h3>Preview only</h3>
+      <div class="row"><span class="lbl">release wait here (s)</span><input type="range" min="2" max="60" step="1" value="10" id="roam-preview-release"><output id="roam-preview-release-o">10</output></div>
+      <h3>Stop table (re-bakes on release)</h3>
+      <div id="roam-sliders-bake"></div>
+      <div class="btns"><button type="button" id="roam-copy">Copy settings</button></div>
+      <textarea id="roam-out" rows="7" hidden readonly></textarea>
+      <p class="hint">The walk itself (speed, stride, lifts, cycle) is on the Walk tab; its sliders re-bake this page's walk when you come back here. Copy settings gives the Walk values and the ROAM table to paste back (or hand to Claude). Bake walk sprite… writes the same values into the manifest; the release wait it writes is the baked one, not the preview one.</p>
+    </div>
     <div class="panel" id="panel-joints" hidden>
       <div class="btns"><button type="button" id="j-sweep">Sweep every joint</button><button type="button" id="j-zero">Zero all</button><button type="button" id="j-copy">Copy pose</button></div>
       <div id="joint-sliders"></div>
@@ -247,9 +344,10 @@
 <div id="idle-sprites"></div><!-- Idle mode: the baked _horse_sprite.html + _horse_idle_sprite.html, as the site will include them -->
 <div id="import-host"></div>
 
-<!-- The production idle runtime, by relative path: Idle mode drives the file that ships. -->
-<script>window.HZ_IDLE_MANUAL = true;</script>
+<!-- The production idle and roam runtimes, by relative path: Idle and Roam modes drive the files that ship. -->
+<script>window.HZ_IDLE_MANUAL = true; window.HZ_ROAM_MANUAL = true;</script>
 <script src="../static/horse-idle.js"></script>
+<script src="../static/horse-roam.js"></script>
 
 <script>
 'use strict';
@@ -282,7 +380,7 @@ const LEGS = [
 ];
 const LEG = Object.fromEntries(LEGS.map(l => [l.key, l]));
 const LIMITS = {  // SVG degrees from neutral. TUNE HERE.
-  fore: [[-45, 75], [-115, 5], [-100, 30]],  // elbow (+ hoof forward; the walk's swing reaches ~72) · knee (− folds back) · fetlock (− tucks)
+  fore: [[-45, 75], [-115, 5], [-100, 32]],  // elbow (+ hoof forward; the walk's swing reaches ~72) · knee (− folds back) · fetlock (− tucks; + sinks under load: the pinned walk's mid-stance wants 31.1, 2026-12-18)
   hind: [[-55, 45], [-25, 95], [-100, 30]],  // stifle · hock (+ folds; − opens at push-off) · fetlock
   neck: [[-105, 20], [-45, 80]],             // withers (− lowers; Graze sits near −96) · poll (− nose down; Graze opens it to ~+66)
 };
@@ -522,7 +620,7 @@ function solveLeg(leg, t, bob) {
   const c = CHAINS[leg.chain], [A, B, C] = c.pv.map(n => RIG.pv[n]);
   const r = ik2(A, B, C, fetlockTarget(leg, t, bob), c.bend, LIMITS[leg.chain][1]);
   const lim = LIMITS[leg.chain][2];  // the hoof angle is asked for relative to the ground; keep the fetlock legal
-  return { ang: [r.a1, r.a2, clamp(t.phi - r.a1 - r.a2, lim[0], lim[1])], short: r.short };
+  return { ang: [r.a1, r.a2, clamp(t.phi - r.a1 - r.a2, lim[0], lim[1])], raw: [r.a1, r.a2, t.phi - r.a1 - r.a2], short: r.short };
 }
 // Swing leg: reach for the fetlock target; the hoof tucks by `flex` relative to
 // the cannon mid-swing, blending to the ground-relative angle at lift-off and
@@ -532,8 +630,8 @@ function solveSwing(leg, t, bob) {
   const r = ik2(A, B, C, { x: t.fx, y: t.fy - bob }, c.bend, LIMITS[leg.chain][1]);
   const w = Math.sin(Math.PI * Math.min(1, t.v / 0.8));
   const groundRel = -W.breakover * (1 - smooth(0.5, 0.95, t.v)) - r.a1 - r.a2;
-  const lim = LIMITS[leg.chain][2];
-  return { ang: [r.a1, r.a2, clamp((1 - w) * groundRel - w * W.flex, lim[0], lim[1])], short: 0 };
+  const lim = LIMITS[leg.chain][2], want = (1 - w) * groundRel - w * W.flex;
+  return { ang: [r.a1, r.a2, clamp(want, lim[0], lim[1])], raw: [r.a1, r.a2, want], short: 0 };
 }
 function bobNeeded(leg, t) {  // how far the body must drop for this stance leg to reach
   const c = CHAINS[leg.chain], [A, B, C] = c.pv.map(n => RIG.pv[n]);
@@ -606,10 +704,10 @@ function walkPose(p) {
   if (ui.walk.pin) for (const l of LEGS) if (T[l.key].stance) bob = Math.max(bob, bobNeeded(l, T[l.key]));
   const n = neckAngles(ui.walk.neck), nod =ui.walk.nod * Math.sin(4 * Math.PI * (p - 0.25));
   const tail = ui.walk.tail === 'swish' ? ['tail-swish-fwd', 'tail-hang', 'tail-swish-back', 'tail-hang'][Math.floor(p * 4) % 4] : ui.walk.tail;
-  const pose = { legs: {}, neck: [n[0] - nod, n[1]], tail, bob, short: {} };
+  const pose = { legs: {}, raw: {}, neck: [n[0] - nod, n[1]], tail, bob, short: {}, T };
   for (const l of LEGS) {
     const t = T[l.key], s = t.stance ? solveLeg(l, t, bob) : solveSwing(l, t, bob);
-    pose.legs[l.key] = s.ang; pose.short[l.key] = s.short;
+    pose.legs[l.key] = s.ang; pose.raw[l.key] = s.raw; pose.short[l.key] = s.short;
   }
   return pose;
 }
@@ -775,24 +873,29 @@ async function gzSize(text) {  // for the status line; CompressionStream is in C
   try { return (await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()).byteLength; }
   catch (e) { return null; }
 }
+const BAKES = { sprite: () => bakeSprite(), idle: () => bakeIdle(), walk: () => bakeWalk() };
+const BAKE_FILES = { sprite: '_horse_sprite.html', idle: '_horse_idle_sprite.html', walk: '_horse_walk_sprite.html' };
 function openBake(kind = 'sprite') {
   bakeKind = kind;
-  const r = kind === 'idle' ? bakeIdle() : bakeSprite();
+  const r = BAKES[kind]();
   $('#bake-panel').hidden = false;
-  $('#bake-file').textContent = kind === 'idle' ? '_horse_idle_sprite.html' : '_horse_sprite.html';
-  $('#bake-hint-sprite').hidden = kind === 'idle'; $('#bake-hint-idle').hidden = kind !== 'idle';
+  $('#bake-file').textContent = BAKE_FILES[kind];
+  for (const k of Object.keys(BAKES)) $('#bake-hint-' + k).hidden = k !== kind;
   $('#bake-status').innerHTML = !r.ok ? `<span class="bad">Not baked:</span> ${r.problems.map(esc).join(' · ')}`
+    : kind === 'walk' ? `Baked <b>${esc(r.counts)}</b> from ${esc(r.label)} (${f(r.text.length / 1024)} KB raw<span id="bake-gz"></span>). ` +
+      `Planted hooves slide at most ${f(r.slide)}u a frame; swing hooves dip ${r.dip > 0.5 ? `<span class="bad">${f(r.dip)}u into the grass</span>` : 'nowhere into the grass'}. Stops: ${esc(r.jumps)}.`
     : kind === 'idle' ? `Baked <b>${esc(r.counts)}</b> from ${esc(r.label)} (${f(r.text.length / 1024)} KB raw<span id="bake-gz"></span>).` +
       (r.dropped.length ? `<br><span class="bad">Dropped (wouldn’t solve):</span> ${esc(r.dropped.join(' · '))}` : '')
     : `Baked <b>${esc(r.counts)}</b> from ${esc(r.label)} (${f(r.text.length / 1024)} KB). Furthest reach past the barrel at chip scale: ${esc(r.reach)}.`;
   $('#bake-out').value = r.ok ? r.text : '';
   $('#bake-copy').disabled = $('#bake-dl').disabled = !r.ok;
-  if (r.ok && kind === 'idle') gzSize(r.text).then(n => { const el = $('#bake-gz'); if (el && n) el.textContent = `, ${f(n / 1024)} KB gzipped`; });
+  if (r.ok && kind !== 'sprite') gzSize(r.text).then(n => { const el = $('#bake-gz'); if (el && n) el.textContent = `, ${f(n / 1024)} KB gzipped`; });
 }
 // Terminal bake, reading the art file named in the URL (not whatever was last dropped):
 //   chrome --headless --allow-file-access-from-files --dump-dom 'file://…/horse-posing-harness.html#bake=<art>.svg'
 // The dumped page carries the sprite (or BAKE FAILED + reasons) in <script id="bake-result">.
-// #bake-idle=<art>.svg does the same for templates/_horse_idle_sprite.html (dropped pairs are listed in its header).
+// #bake-idle=<art>.svg does the same for templates/_horse_idle_sprite.html (dropped pairs are listed in its header),
+// and #bake-walk=<art>.svg for templates/_horse_walk_sprite.html (from the Walk sliders and ROAM as they stand in this file).
 function headlessBake(path, kind) {
   let out;
   try {
@@ -800,7 +903,7 @@ function headlessBake(path, kind) {
     x.open('GET', path, false); x.send();
     if (!x.responseText) throw new Error(`couldn't read ${path}`);
     if (!install(x.responseText, path.split('/').pop())) throw new Error($('#warn').textContent);
-    const r = kind === 'idle' ? bakeIdle() : bakeSprite();
+    const r = BAKES[kind]();
     out = r.ok ? r.text : 'BAKE FAILED\n' + r.problems.join('\n');
   } catch (e) { out = 'BAKE FAILED\n' + e.message; }
   const s = document.createElement('script');
@@ -1021,6 +1124,148 @@ ${json}
   return { ok: true, text, manifest, dropped, counts, label };
 }
 
+// ── Walk (2.5.3): the pinned walk → templates/_horse_walk_sprite.html ──
+// Walk mode's own walkPose(), always pinned (stance hooves on the ground, the body bobs) and
+// with the Relaxed head and its nod, baked per frame from the Walk sliders. Plus what
+// static/horse-roam.js needs: the ground speed (from stride, duty factor and cycle, so the
+// hooves don't slide), the start/stop tables and the roam knobs.
+// What the Roam sliders start from; Bake walk sprite… writes them into the manifest ("knobs",
+// read live by the runtime). stopFrames changes the stop table instead. TUNE HERE.
+const ROAM = {
+  hurry: 2, walkMin: 4, walkMax: 10, pauseMin: 3, pauseMax: 12, maxWalking: 6,
+  wander: 0.07, hBias: 0.6, edgePush: 1, boxPush: 1.4, horsePush: 0.5, boxPad: 10,
+  turnDelay: 0.5, releaseWait: 60, homeLimit: 25, parkResume: 3,
+  stopFrames: 4,
+};
+const ROAM_SLIDERS = [  // key, label, min, max, step, re-bakes?
+  ['hurry', 'hurry home (× walk)', 1, 4, 0.1], ['walkMin', 'walk min (s)', 1, 20, 0.5], ['walkMax', 'walk max (s)', 2, 40, 0.5],
+  ['pauseMin', 'pause min (s)', 0.5, 20, 0.5], ['pauseMax', 'pause max (s)', 1, 40, 0.5], ['maxWalking', 'max walking at once', 1, 20, 1],
+  ['wander', 'wander drift', 0, 0.3, 0.01], ['hBias', 'horizontal bias', 0, 1, 0.05], ['edgePush', 'edge push', 0, 4, 0.1],
+  ['boxPush', 'box push', 0, 4, 0.1], ['horsePush', 'horse push', 0, 3, 0.1], ['boxPad', 'box padding (px)', 0, 40, 1],
+  ['turnDelay', 'turn delay (s)', 0, 2, 0.05], ['homeLimit', 'safety net (s)', 5, 60, 1], ['parkResume', 'walk on after popover (s)', 0, 10, 0.5],
+  ['releaseWait', 'release wait (s), baked', 10, 180, 5], ['stopFrames', 'stop frames', 1, 8, 1, true],
+];
+const roam = { ...ROAM, previewRelease: 10, force: false, autoroam: true, tags: true, poem: 'medium', width: '', outlines: false, feet: false, log: [], report: '' };
+const roamRuntimeKnobs = (preview) => {
+  const k = {};
+  for (const key of Object.keys(ROAM)) if (key !== 'stopFrames') k[key] = roam[key];
+  if (preview) k.releaseWait = roam.previewRelease;
+  return k;
+};
+function walkFrames() {  // pinned, Relaxed head, whatever the Walk tab shows
+  const save = { pin: ui.walk.pin, neck: ui.walk.neck };
+  ui.walk.pin = true; ui.walk.neck = 'Relaxed';
+  try { return [...Array(ui.walk.frames).keys()].map(i => walkPose(i / ui.walk.frames)); }
+  finally { Object.assign(ui.walk, save); }
+}
+function walkFrameWhy(pose, i) {  // refuse a joint past LIMITS (before the clamp) or a stance hoof off the ground
+  const why = [];
+  for (const l of LEGS) {
+    const L = LIMITS[l.chain];
+    pose.raw[l.key].forEach((a, j) => { if (a < L[j][0] - 0.5 || a > L[j][1] + 0.5) why.push(`frame ${i}: ${l.label} ${JNAMES[l.chain][j]} ${f(a)}° is past its limit`); });
+    if (pose.T[l.key].stance) {
+      const gap = RIG.ground - toeWorld(l, pose.legs[l.key], pose.bob).y;
+      if (Math.abs(gap) > BAKE_TOL) why.push(`frame ${i}: stance ${l.label} hoof ${f(Math.abs(gap))}u ${gap > 0 ? 'above' : 'below'} the ground`);
+    }
+  }
+  pose.neck.forEach((a, j) => { const L = LIMITS.neck[j]; if (a < L[0] - 0.5 || a > L[1] + 0.5) why.push(`frame ${i}: ${JNAMES.neck[j]} ${f(a)}° is past its limit`); });
+  return why;
+}
+function toeOffsets(pose) {  // each toe's shift from neutral (+ back) and lift off the ground, art units
+  return Object.fromEntries(LEGS.map(l => {
+    const t = toeWorld(l, pose.legs[l.key], pose.bob || 0), off = l.far ? RIG.farOff[l.chain] : { x: 0, y: 0 };
+    return [l.key, { dx: t.x - (RIG.toe[l.chain].x + off.x), lift: Math.max(0, RIG.ground - t.y) }];
+  }));
+}
+// How far a frame swap to this stance jumps: toe shifts, twice any hoof's lift, and the bob (art units).
+function stanceJump(o, stance, bob) {
+  let c = Math.abs(bob);
+  for (const l of LEGS) { const s = STANCES[stance][l.key] || {}; c += Math.abs(o[l.key].dx - (s.dx || 0)) + 2 * o[l.key].lift; }
+  return c;
+}
+function bakeWalk() {
+  const problems = [], defs = [], o = {}, W = ui.walk, N = W.frames;
+  for (const p of PIECES) if (!RIG.has[p]) problems.push(`missing piece ${p}`);
+  const poses = walkFrames();
+  poses.forEach((p, i) => problems.push(...walkFrameWhy(p, i)));
+  if (problems.length) return { ok: false, problems };
+
+  // start/stop tables: every frame against every pool stance
+  const stances = Object.keys(STANCES), offs = poses.map(toeOffsets);
+  const cost = poses.map((p, i) => stances.map(st => stanceJump(offs[i], st, p.bob)));
+  const best = cost.map(row => Math.min(...row)), nearest = cost.map(row => stances[row.indexOf(Math.min(...row))]);
+  const nStop = clamp(Math.round(roam.stopFrames), 1, N), sep = Math.max(1, Math.floor(N / nStop) - 1), picked = [];
+  for (const i of [...Array(N).keys()].sort((a, b) => best[a] - best[b])) {  // the best few, spread round the cycle
+    if (picked.length >= nStop) break;
+    if (picked.every(j => Math.min(Math.abs(i - j), N - Math.abs(i - j)) >= sep)) picked.push(i);
+  }
+  picked.sort((a, b) => a - b);
+  const stopTo = Object.fromEntries(picked.map(i => [i, slug(nearest[i])]));
+  const startFrom = Object.fromEntries(stances.map((st, k) => {
+    let bi = 0;
+    cost.forEach((row, i) => { if (row[k] < cost[bi][k]) bi = i; });
+    return [slug(st), bi];
+  }));
+
+  // ground speed: a stance toe slides back stride/(duty × frames) per frame, so the body moves that far forward
+  const stepU = W.stride / (W.duty * N), step = stepU * S, fps = N / W.cycle;
+  let slide = 0;  // check it on the frames themselves: a planted toe should move exactly stepU
+  for (let i = 0; i < N; i++) {
+    const j = (i + 1) % N;
+    for (const l of LEGS) if (poses[i].T[l.key].stance && poses[j].T[l.key].stance && j > i)
+      slide = Math.max(slide, Math.abs(toeWorld(l, poses[j].legs[l.key], poses[j].bob).x - toeWorld(l, poses[i].legs[l.key], poses[i].bob).x - stepU));
+  }
+  let dip = 0;  // swing hooves into the grass (reported, not refused)
+  poses.forEach(p => LEGS.forEach(l => { if (!p.T[l.key].stance) dip = Math.max(dip, hoofLow(l, p.legs[l.key]) + p.bob - RIG.ground); }));
+
+  poses.forEach((p, i) => {
+    for (const l of LEGS) defs.push(`    <g id="hz-wk-${i}-${LKEY[l.key]}">${legGroup(l, p.legs[l.key])}</g>`);
+    defs.push(`    <g id="hz-wh-${i}">${neckSVG(p.neck, o)}</g>`);
+  });
+  const r2 = v => Math.round(v * 1000) / 1000;
+  const label = RIG.label.replace(/ \(remembered\)$/, ''), date = new Date().toISOString().slice(0, 10);
+  const manifest = {
+    version: 1, art: label, baked: date,
+    walk: { frames: N, cycle: W.cycle, fps: r2(fps), step: r2(step), speed: Math.round(step * fps * 10) / 10,
+            stride: W.stride, duty: W.duty, liftF: W.liftF, liftH: W.liftH, cFore: W.cFore, cHind: W.cHind,
+            flex: W.flex, breakover: W.breakover, nod: W.nod, tail: W.tail },
+    knobs: roamRuntimeKnobs(false),
+    frames: poses.map(p => ({ bob: r2(p.bob * S), tail: slug(p.tail) })),
+    startFrom, stopTo, nearest: nearest.map(slug),
+    ladderTo: 'relaxed', tails: { rest: 'hang' },
+  };
+  const json = '{\n' + Object.entries(manifest).map(([k, v]) => (k === 'frames'
+    ? `  "frames": [\n${v.map(x => '    ' + JSON.stringify(x)).join(',\n')}\n  ]`
+    : `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`)).join(',\n') + '\n}';
+  const jumps = picked.map(i => `${i}→${slug(nearest[i])} ${f(best[i] * S)}px`).join(', ');
+  const counts = `${N} frames × 4 legs + ${N} walk heads · ${f(manifest.walk.speed)} px/s ground speed (${f(step)}px a frame at ${f(fps)}fps)`;
+  const text = `{# GENERATED — Phase 2.5.3 walk frames. Baked by prototypes/horse-posing-harness.html
+   ("Bake walk sprite") from ${label} on ${date}. Don't hand-edit the shapes: change the art,
+   or the harness's Walk sliders / ROAM table / Roam sliders, and bake again. The knob values in
+   the manifest ("knobs") are read live by static/horse-roam.js; safe to edit here.
+
+   Included after _horse_sprite.html and _horse_idle_sprite.html, and only where the horses
+   roam (Fancy poem permalinks with Horse Animations on). The frames <use> _horse_sprite.html's
+   hz-pc-* pieces, so bake all three from the same art. The walk is pinned: stance hooves stay
+   on the ground and the body bobs ("bob", px at chip size, per frame in the manifest).
+     hz-wk-<frame>-<leg>   one leg layer (-ff / -hf / -hn / -fn, as hz-st-*), frame 0..${N - 1}
+     hz-wh-<frame>         the Relaxed head with the walk's nod
+   ${counts}.
+   Start: the walk frame nearest each pool stance ("startFrom"). Stop: only on a "stopTo" frame
+   (jump to its stance: ${jumps}). "nearest" is every frame's nearest stance, for snaps. #}
+<svg class="horse-walk-sprite" aria-hidden="true" focusable="false" width="0" height="0"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+${defs.join('\n')}
+  </defs>
+</svg>
+<script type="application/json" id="hz-walk-manifest">
+${json}
+<\/script>
+`;
+  return { ok: true, text, manifest, counts, label, slide, dip, jumps };
+}
+
 // ── Idle mode: production markup + the real runtime ──
 // horse_svg() as macros.html emits it, plus the data-pose attribute 2.5.2 step 3 adds. Keep in step.
 function poseChip(name, coat, rev, p) {
@@ -1069,7 +1314,7 @@ function renderIdleLog() {
 }
 function onIdleEvent(e) {
   const d = e.detail || {}, name = (e.target.querySelector('.hz-word') || {}).textContent || '?';
-  if (e.type === 'hz-idle-start') {
+  if (e.type === 'hz-idle-start' && d.kind !== 'walk') {
     const what = d.kind === 'graze' ? `${d.from.head} → graze → ${d.to.head}` : d.kind === 'shift' ? `${d.from.stance} → ${d.to.stance}` : `tail from ${d.from.tail}`;
     idle.log.unshift(`${new Date().toLocaleTimeString()}  ${name.padEnd(16)} ${d.kind.padEnd(6)} ${what}  (${d.frames} frames, ${f(d.frames / hzIdle.knobs().fps)}s)`);
     idle.log.length = Math.min(idle.log.length, 10);
@@ -1134,11 +1379,183 @@ function wireIdleUI() {
   document.addEventListener('hz-idle-start', onIdleEvent);
 }
 
+// ── Roam mode (2.5.3): a mock permalink running the real horse-roam.js + horse-idle.js ──
+// The page uses production's class names, so the runtime finds its boxes, chips and tags box
+// exactly as it will on /poem/<code>. All three sprites are baked in memory from the loaded art.
+const ROAM_NAMES = [...NAMES, 'Dancing Brave', 'Frankel', 'Sea The Stars', 'Desert Orchid', 'Kauto Star', 'Best Mate', 'Golden Miller',
+  'Mill Reef', 'Brigadier Gerard', 'Nijinsky', 'Sea Bird', 'Ribot', 'Kelso', 'Native Dancer', 'Citation', 'Zenyatta'];
+const ROAM_POEMS = {  // horses per line; 0 = a blank line between stanzas
+  short: [5, 5],
+  medium: [4, 5, 3, 0, 5, 4, 0, 3],
+  long: [5, 6, 4, 5, 0, 6, 5, 4, 6, 0, 5, 4, 6, 4],
+};
+function roamChip(name, coat, rev, p) {  // poseChip as an <a> with data-name, like render_chip(linked=true)
+  return poseChip(name, coat, rev, p).replace('<span class="poem-horse', `<a href="#" data-name="${esc(name)}" class="poem-horse`).replace(/<\/span>$/, '</a>');
+}
+function buildRoamPage() {
+  const lines = ROAM_POEMS[roam.poem];
+  let n = 0;
+  const poem = lines.map(k => `<p class="poem-line-out">${[...Array(k)].map(() => {
+    const name = ROAM_NAMES[n % ROAM_NAMES.length], i = n++;
+    return roamChip(name, COATS[(i * 5) % COATS.length], Math.random() < 0.5, randomPose());
+  }).join(' ')}</p>`).join('');
+  const tags = roam.tags ? `<section class="poem-view-tags" aria-label="Tags">
+      <div class="poem-tag-group"><span class="poem-tag-cat">Form</span><span class="poem-tag-list"><a class="poem-tag" href="#">free verse</a></span></div>
+      <div class="poem-tag-group"><span class="poem-tag-cat">Theme</span><span class="poem-tag-list"><a class="poem-tag" href="#">pastoral</a> <a class="poem-tag" href="#">speed</a></span></div>
+    </section>` : '';
+  $('#roam-page').innerHTML = `<div class="site-nav-bar"><nav class="site-nav"><span class="nav-logo">poet.horse</span><span>Write</span><span>Browse</span><span>Pasture</span><span>View ▾</span></nav></div>
+  <div class="container poem-permalink"><article class="poem-view">
+    <header class="poem-view-head"><h1 class="poem-view-title"><span class="poem-view-title-main">A Field Of Names</span></h1>
+      <p class="poem-view-attribution">by clover · 18 December 2026</p></header>
+    <section class="poem-view-body" aria-label="Poem"><div class="poem-block">${poem}</div></section>
+    ${tags}
+    <footer class="poem-view-footer"><span>${n} horses</span><span>${n} words</span><span><code>mock01</code></span>
+      <span class="poem-export-btns"><button class="poem-export-btn" type="button">Copy text</button><button class="poem-export-btn" type="button">Copy HTML</button></span></footer>
+  </article></div>
+  <div class="site-footer-bar"><footer class="site-footer">poet.horse · about · privacy · a mock of the permalink for the Roam preview</footer></div>
+  <div class="roam-outlines" id="roam-outlines"></div>`;
+  const w = +roam.width;
+  $('#roam-frame').style.width = w ? w + 'px' : '';
+  $('#roam-page').classList.toggle('roam-narrow', !!w && w <= 520);
+}
+// The popover stand-in: _horse_popover.html's open/close and positionPopover(), nothing else.
+let mockPop = null, mockPopFor = null;
+function wireMockPopover() {
+  mockPop = document.createElement('div');
+  mockPop.id = 'horse-popover'; mockPop.className = 'horse-popover'; mockPop.hidden = true;
+  mockPop.setAttribute('role', 'dialog');
+  mockPop.innerHTML = '<button class="popover-close" type="button" aria-label="Close">×</button><div class="popover-name"></div>' +
+    '<p class="hint">A stand-in for the horse popover: it opens and sits where the real one does. Close it and the horse walks on.</p>';
+  document.body.appendChild(mockPop);
+  const close = () => { mockPop.hidden = true; mockPopFor = null; };
+  const position = el => {  // verbatim logic from _horse_popover.html
+    const rect = el.getBoundingClientRect(), pw = 260, margin = 8, vw = window.innerWidth, scrollY = window.scrollY;
+    let left = rect.left + window.scrollX, top = rect.bottom + scrollY + margin;
+    if (left + pw > vw - margin) left = vw - pw - margin;
+    if (left < margin) left = margin;
+    const ph = mockPop.offsetHeight || 240;
+    if (top + ph > scrollY + window.innerHeight - margin) top = rect.top + scrollY - ph - margin;
+    if (top < scrollY + margin) top = scrollY + margin;
+    mockPop.style.left = left + 'px'; mockPop.style.top = top + 'px';
+  };
+  document.addEventListener('click', e => {
+    const el = e.target.closest('#roam-page .poem-horse[data-name]');
+    if (!el) return;
+    e.preventDefault();
+    if (!mockPop.hidden && mockPopFor === el) { close(); return; }
+    mockPopFor = el;
+    mockPop.querySelector('.popover-name').textContent = el.textContent.trim();
+    position(el);
+    mockPop.hidden = false;
+  });
+  document.addEventListener('mousedown', e => { if (!mockPop.hidden && !mockPop.contains(e.target) && !e.target.closest('.poem-horse')) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mockPop.hidden) close(); });
+  mockPop.querySelector('.popover-close').addEventListener('click', close);
+}
+function injectRoamSprites() {
+  const main = bakeSprite(), id = main.ok ? bakeIdle() : null, wk = id && id.ok ? bakeWalk() : null;
+  const bad = !main.ok ? main.problems : !id.ok ? id.problems : !wk.ok ? wk.problems : null;
+  if (bad) { $('#idle-sprites').innerHTML = ''; roam.report = `<span class="bad">Can't preview:</span> ${esc(bad.join(' · '))}`; return null; }
+  $('#idle-sprites').innerHTML = stripJinja(main.text) + stripJinja(id.text) + stripJinja(wk.text);
+  $$('#idle-sprites [id^="hz-pc-"]').forEach(e => e.remove());  // #rig-defs already has the pieces, same ids
+  roam.report = `Walk: ${esc(wk.counts)} · walk sprite ${f(wk.text.length / 1024)} KB raw · stops ${esc(wk.jumps)}` +
+    (wk.dip > 0.5 ? ` · <span class="bad">swing hooves dip ${f(wk.dip)}u into the grass</span>` : '');
+  return wk;
+}
+function restartRoam(rebuild) {
+  if (!window.hzRoam || !window.hzIdle) { $('#roam-warn').innerHTML = '<span class="bad">../static/horse-roam.js or horse-idle.js didn’t load.</span> Open the harness from the repo’s prototypes/ folder.'; return; }
+  hzRoam.stop();
+  const wk = injectRoamSprites();
+  if (rebuild || !$('#roam-page .poem-view')) buildRoamPage();
+  hzIdle.init({ force: roam.force, knobs: runtimeKnobs() });
+  const ok = wk && hzRoam.init({ force: roam.force, arena: '#roam-page', knobs: roamRuntimeKnobs(true), autoroam: roam.autoroam });
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('#roam-warn').innerHTML = (RIG && RIG.label.startsWith('built-in') ? 'This is the built-in template, not the site’s art: load the art <code>_horse_sprite.html</code> was baked from (see its header) before you judge or bake. ' : '') +
+    (ok ? '' : rm && !roam.force ? '<b>Reduce Motion is on</b>, so nothing roams and there’s no control, as on the site. Tick “play even with Reduce Motion on” to preview.' : '<span class="bad">The runtime didn’t start</span> (see the report under the page).');
+  roam.log = [];
+  roamLog(ok ? `page loaded: ${hzRoam.state().horses} horses in Formation` + (roam.autoroam ? `; the countdown starts once the last horse is on screen (${roam.previewRelease}s here, ${roam.releaseWait}s baked)` : '; Roam after reading is off') : 'not running');
+}
+function roamLog(msg) {
+  roam.log.unshift(`${new Date().toLocaleTimeString()}  ${msg}`);
+  roam.log.length = Math.min(roam.log.length, 12);
+  renderRoamLog();
+}
+function renderRoamLog() {
+  if (ui.mode !== 'roam') return;
+  $('#readout').innerHTML = `${roam.report}<div id="roam-log">${roam.log.map(esc).join('\n')}</div>`;
+}
+let roamLastMode = 'formation', roamLastFaded = 0;
+function roamPoll() {  // the stats line, mode changes, outlines: four times a second while the Roam tab is open
+  if (ui.mode !== 'roam' || !window.hzRoam) return;
+  const st = hzRoam.state(), k = hzRoam.knobs(), m = hzRoam.manifest();
+  if (st.live && st.mode !== roamLastMode) { roamLog(st.mode === 'roam' ? (st.countdown.done ? 'let out by the countdown' : 'Roam Free') : 'Poem Formation: going home'); roamLastMode = st.mode; }
+  if (st.faded !== roamLastFaded) { roamLog(`safety net: ${st.faded - roamLastFaded} horse(s) faded home`); roamLastFaded = st.faded; }
+  const c = st.countdown, total = k ? k.releaseWait : 0;
+  $('#roam-stats').textContent = !st.live ? 'not running' :
+    `mode ${st.mode} · walking ${st.walking}/${k.maxWalking} · going home ${st.going} · paused ${st.states.pause + st.states.park} · home ${st.states.home}\n` +
+    `countdown ${!c.autoroam ? 'off (Roam after reading off)' : c.cancelled ? 'cancelled (control clicked)' : c.done ? 'done' : c.started ? `${f(c.elapsed / 1000)} / ${total}s` : 'waiting for the last horse to show'}` +
+    ` · safety net ${st.faded}` + (m ? ` · walk ${m.walk.speed}px/s, home ×${k.hurry}` : '');
+  drawRoamOutlines();
+}
+function drawRoamOutlines() {
+  const box = $('#roam-outlines');
+  if (!box) return;
+  const map = window.hzRoam && hzRoam.obstacles();
+  if (!map || (!roam.outlines && !roam.feet)) { box.innerHTML = ''; return; }
+  const pr = $('#roam-page').getBoundingClientRect(), ox = pr.left + scrollX, oy = pr.top + scrollY, k = hzRoam.knobs();
+  const div = (cls, r) => `<div class="${cls}" style="left:${r.x1 - ox}px;top:${r.y1 - oy}px;width:${r.x2 - r.x1}px;height:${r.y2 - r.y1}px"></div>`;
+  let html = '';
+  if (roam.outlines) {
+    const a = map.arena();
+    html += div('arena', a);
+    for (const r of map.rects()) html += div('ob', r) + div('pad', { x1: r.x1 - k.boxPad, y1: r.y1 - k.boxPad, x2: r.x2 + k.boxPad, y2: r.y2 + k.boxPad });
+  }
+  if (roam.feet) for (const h of hzRoam.horses()) {
+    if (!h.home) continue;
+    html += div('ft', { x1: h.x - h.home.w / 2 - k.reachX, x2: h.x + h.home.w / 2 + k.reachX, y1: h.y - h.home.h / 2 - k.reachUp, y2: h.y + h.home.h / 2 + k.reachDown });
+  }
+  box.innerHTML = html;
+}
+setInterval(roamPoll, 250);
+function wireRoamUI() {
+  const slider = ([k, lbl, lo, hi, st]) => `<div class="row"><span class="lbl">${lbl}</span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${roam[k]}" data-r="${k}"><output data-ro="${k}">${roam[k]}</output></div>`;
+  $('#roam-sliders-run').innerHTML = ROAM_SLIDERS.filter(x => !x[5]).map(slider).join('');
+  $('#roam-sliders-bake').innerHTML = ROAM_SLIDERS.filter(x => x[5]).map(slider).join('');
+  $$('#panel-roam input[data-r]').forEach(inp => {
+    const k = inp.dataset.r, bake = ROAM_SLIDERS.find(x => x[0] === k)[5];
+    inp.addEventListener('input', () => {
+      roam[k] = +inp.value; document.querySelector(`output[data-ro="${k}"]`).textContent = inp.value;
+      if (!bake && window.hzRoam && hzRoam.knobs()) Object.assign(hzRoam.knobs(), roamRuntimeKnobs(true));  // live: read every frame
+    });
+    if (bake) inp.addEventListener('change', () => restartRoam(false));
+  });
+  $('#roam-preview-release').addEventListener('input', e => {
+    roam.previewRelease = +e.target.value; $('#roam-preview-release-o').textContent = e.target.value;
+    if (window.hzRoam && hzRoam.knobs()) hzRoam.knobs().releaseWait = roam.previewRelease;
+  });
+  $('#roam-rebuild').addEventListener('click', () => restartRoam(true));
+  $('#roam-release').addEventListener('click', () => hzRoam.release());
+  $('#roam-home').addEventListener('click', () => hzRoam.formation());
+  const tog = (id, key, rebuild) => $(id).addEventListener('change', e => { roam[key] = e.target.checked; if (rebuild !== null) restartRoam(rebuild); });
+  tog('#roam-tags', 'tags', true); tog('#roam-autoroam', 'autoroam', false); tog('#roam-force', 'force', false);
+  tog('#roam-outlines', 'outlines', null); tog('#roam-feet', 'feet', null);
+  $('#roam-poem').addEventListener('change', e => { roam.poem = e.target.value; restartRoam(true); });
+  $('#roam-width').addEventListener('change', e => { roam.width = e.target.value; restartRoam(true); });
+  $('#roam-copy').addEventListener('click', async () => {
+    const W = ui.walk, wk = ['frames', 'cycle', 'stride', 'liftF', 'liftH', 'duty', 'cFore', 'cHind', 'flex', 'breakover', 'nod', 'tail'];
+    const txt = `// ui.walk (the Walk tab):\n  walk: { ${wk.map(k => `${k}: ${JSON.stringify(W[k])}`).join(', ')} },\n` +
+      `const ROAM = {\n  ${Object.keys(ROAM).map(k => `${k}: ${roam[k]}`).join(', ')},\n};`;
+    const out = $('#roam-out'); out.hidden = false; out.value = txt; out.select();
+    try { await navigator.clipboard.writeText(txt); } catch (err) { /* the textarea is the fallback */ }
+  });
+  wireMockPopover();
+}
+
 // ── Main loop ───────────────────────────────────────────────────────────────
 let walkT0 = performance.now(), walkPausedAt = null, lastFrame = -1, herdT0 = performance.now(), herdPausedAt = null, sweep = null, dirty = true;
 let walkStats = '';
 function currentPose(frame) {
-  if (ui.mode === 'stand' || ui.mode === 'idle') return standPose(ui.stand.stance, ui.stand.neck, ui.stand.tail);
+  if (ui.mode === 'stand' || ui.mode === 'idle' || ui.mode === 'roam') return standPose(ui.stand.stance, ui.stand.neck, ui.stand.tail);
   if (ui.mode === 'walk') return walkPose(frame / ui.walk.frames);
   return jointsPose();
 }
@@ -1164,7 +1581,7 @@ function tick(now) {
     const pose = currentPose(frame);
     renderStage(pose);
     renderOnion(Math.floor(frame / ui.walk.frames * 8) + 1);
-    if (ui.mode !== 'idle') readout(pose);
+    if (ui.mode !== 'idle' && ui.mode !== 'roam') readout(pose);
     chipSets.C = spriteSet('C', pose);
     $('#row-current').style.setProperty('--bob', f((pose.bob || 0) * S) + 'px');
     $('#row-current').style.setProperty('--wbob', wordBob((pose.bob || 0) * S) + 'px');
@@ -1173,7 +1590,7 @@ function tick(now) {
   }
   // walking herd runs on its own clock at the same frame count
   const ht = ((herdPausedAt ?? now) - herdT0) / 1000, hf = Math.floor(ht / ui.walk.cycle * ui.walk.frames);
-  if (hf !== lastHerdFrame) {
+  if (hf !== lastHerdFrame && ui.mode !== 'roam') {  // Roam mode has its own walking herd
     lastHerdFrame = hf;
     let w = '';
     const row = $('#row-walk');
@@ -1242,12 +1659,15 @@ function stepSweep(now) {
 function setMode(m) {
   ui.mode = m;
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  for (const p of ['stand', 'walk', 'idle', 'joints']) $('#panel-' + p).hidden = p !== m;
-  $('#panel-title').textContent = { stand: 'Stand', walk: 'Walk', idle: 'Idle', joints: 'Joints' }[m];
-  $('#stage').toggleAttribute('hidden', m === 'idle');  // an <svg>: .hidden isn't a property there
-  $('#stage-toggles').hidden = m === 'idle';
+  for (const p of ['stand', 'walk', 'idle', 'roam', 'joints']) $('#panel-' + p).hidden = p !== m;
+  $('#panel-title').textContent = { stand: 'Stand', walk: 'Walk', idle: 'Idle', roam: 'Roam', joints: 'Joints' }[m];
+  $('#stage').toggleAttribute('hidden', m === 'idle' || m === 'roam');  // an <svg>: .hidden isn't a property there
+  $('#stage-toggles').hidden = m === 'idle' || m === 'roam';
   $('#idle-stage').hidden = m !== 'idle';
+  $('#roam-stage').hidden = m !== 'roam';
   if (m === 'idle') renderIdleLog();
+  if (m === 'roam' && lastMode !== 'roam' && RIG) restartRoam(true);
+  if (m !== 'roam' && lastMode === 'roam' && window.hzRoam) { hzRoam.stop(); if (window.hzIdle) restartIdle(); }
   if (m === 'joints') {  // start from whatever was on screen
     const pose = currentPoseFor(lastMode);
     ui.joints.legs = pose.legs; ui.joints.neck = pose.neck; ui.joints.tail = pose.tail; ui.joints.bob = pose.bob || 0;
@@ -1304,6 +1724,7 @@ function wireUI() {
   $('#reroll').addEventListener('click', reroll);
   $('#bake-btn').addEventListener('click', () => openBake('sprite'));
   $('#bake-idle-btn').addEventListener('click', () => openBake('idle'));
+  $('#bake-walk-btn').addEventListener('click', () => openBake('walk'));
   $('#bake-close').addEventListener('click', () => { $('#bake-panel').hidden = true; });
   $('#bake-copy').addEventListener('click', async () => {
     const t = $('#bake-out'); t.select();
@@ -1311,10 +1732,11 @@ function wireUI() {
   $('#bake-dl').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([$('#bake-out').value], { type: 'text/html' }));
-    a.download = bakeKind === 'idle' ? '_horse_idle_sprite.html' : '_horse_sprite.html'; a.click();
+    a.download = BAKE_FILES[bakeKind]; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
   buildJointSliders();
   wireIdleUI();
+  wireRoamUI();
   $('#j-sweep').addEventListener('click', () => (sweep ? stopSweep() : startSweep(jointList().map(j => j.id))));
   $('#j-zero').addEventListener('click', () => { for (const j of jointList()) j.set(0); ui.joints.bob = 0; $('#j-bob').value = 0; syncJointOutputs(); dirty = true; });
   $('#j-copy').addEventListener('click', async () => {
@@ -1352,7 +1774,7 @@ function install(text, label) {
   $('#reset-src').hidden = label.startsWith('built-in');
   $('#warn').textContent = rig.warn.length ? `Not found (optional): ${rig.warn.join(', ')}` : '';
   renderGuides(); buildStaticRows(); if (ui.mode === 'walk') computeWalkStats();
-  if (!headless) idleRefresh(true);
+  if (!headless) { idleRefresh(true); if (ui.mode === 'roam') restartRoam(true); }
   dirty = true; lastHerdFrame = -1;
   return true;
 }
@@ -1365,8 +1787,8 @@ document.body.classList.add('view-fancy');  // horse-idle.js only runs on Fancy 
 wireUI();
 setMode('stand');
 addEventListener('DOMContentLoaded', () => {  // the embedded data sits below this script
-  const bake = location.hash.match(/^#bake(-idle)?=(.+)$/);
-  if (bake) { headlessBake(decodeURIComponent(bake[2]), bake[1] ? 'idle' : 'sprite'); return; }
+  const bake = location.hash.match(/^#bake(?:-(idle|walk))?=(.+)$/);
+  if (bake) { headlessBake(decodeURIComponent(bake[2]), bake[1] || 'sprite'); return; }
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('posable-horse-svg') || 'null'); } catch (e) {}
   if (!(saved && install(saved.text, saved.name + ' (remembered)'))) useBuiltIn();

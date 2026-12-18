@@ -2,7 +2,7 @@
 
 **Model:** Opus · **Effort:** high
 **Depends on:** 2.5.2 (idle animations, `horse-idle.js`, the Horse Animations setting), closed 2026-12-18
-**Status:** spec 2026-12-18 (`sessions/2026-12-18-phase-2.5.3-spec.md`). No code yet.
+**Status:** spec 2026-12-18 (`sessions/2026-12-18-phase-2.5.3-spec.md`). Build step 1 done 2026-12-18 (build notes at the end); next, Clover's design check.
 **Umbrella:** `spec/phase-2.5-horse-animation-overview.md`
 
 ---
@@ -375,3 +375,59 @@ runtime, like the idle knobs):
   up means a longer stride or a faster cycle, picked by eye.
 - **Uncertain:** the start/stop frame swaps may look like jumps · the design check.
   Fallback: bake short start/stop sequences, as the idles' weight shifts do.
+
+---
+
+## Build notes — step 1 (2026-12-18)
+
+Log: `sessions/2026-12-18-phase-2.5.3-build-step-1.md`. Within the spec; recorded here so
+step 3 builds on the same facts.
+
+- **Bake:** "Bake walk sprite…" in the harness, or headless with `#bake-walk=<art>.svg`. It
+  bakes the Walk tab's walk (`ui.walk`), always pinned and always with the Relaxed head and
+  nod. The roam knob defaults are the harness's `ROAM` table; Roam mode's Copy settings gives
+  back both. The first bake is **25,157 bytes raw, 2,678 gzipped**.
+- **Ids:** `hz-wk-<frame>-<leg>` (leg = `ff` / `hf` / `hn` / `fn`, the same layers and markup
+  as `hz-st-*`) and `hz-wh-<frame>` (the walk head). Frames 0–15.
+- **Manifest keys:**
+  - `walk` holds `frames`, `cycle`, `fps`, `step` (px a frame at chip size), `speed` (px/s),
+    and the Walk sliders, for the record;
+  - `knobs` is read live by the runtime;
+  - `frames` holds `{bob, tail}` per frame (bob in px);
+  - `startFrom` maps stance → frame;
+  - `stopTo` maps frame → stance;
+  - `nearest` gives every frame's nearest stance, for snaps;
+  - `ladderTo` is `"relaxed"`, and `tails.rest` is `"hang"`.
+- **Ground speed: 38.1 px/s** (2.62px a frame at 14.5fps), from stride / (duty × frames).
+  The hooves don't slide: measured on walking horses, a median of 2.621px a frame.
+- **Stops:** frames 2, 5, 10 and 13. Each swap moves the hooves about 8px apiece. That's this
+  spec's start/stop uncertainty, for the design check.
+- **`LIMITS.fore` fetlock is now [−100, 32]** (was 30). The pinned walk's mid-stance wants
+  31.1°; Walk mode had been clamping it.
+- **Runtime API:** `window.hzRoam`, with `init(opts)`, `stop`, `release`, `formation`,
+  `ObstacleMap`, `obstacles()`, `mode`, `knobs`, `manifest`, `state`, `horses` and `perf`.
+  - `init` options: `arena` (element or selector; default the whole page), `obstacles`
+    (selector), `chips` (default `.poem-view-body .poem-horse`), `autoroam` (default: the
+    script tag's `data-autoroam`), `force`, `knobs`.
+  - It starts by itself on `body.view-fancy` unless `window.HZ_ROAM_MANUAL` is set.
+  - The default obstacles: `.site-nav-bar, .poem-view-head, .poem-view-tags,
+    .poem-view-footer, .site-footer-bar, #horse-popover`.
+- **`ObstacleMap`:** `rects()` returns `{x1, y1, x2, y2, el}` in document px, `arena()` returns
+  the walkable area, and `onChange(fn)`, `refresh()` and `destroy()` manage updates. A
+  ResizeObserver and a MutationObserver on the boxes, plus window resize, rebuild it, so the
+  popover counts only while it's open. Nothing in it knows about horses.
+- **`horse-idle.js`:** `suspend(chip, cb)` (cb runs once any idle in progress has finished)
+  and `resume(chip)` (re-reads `data-pose`).
+- **Going home isn't capped by `maxWalking`.** Every horse turns for home, as specced.
+- **Step 3 CSS:**
+  - the harness block marked "copy these to static/style.css at step 3": roaming chips'
+    z-index, and the control and its countdown fill, which floats top-right in the tags box
+    and gets its own row at ≤520px;
+  - production's `.hz` transform must add `var(--bob, 0px)` (both facings);
+  - `.hz-word`'s `TUNE HERE` transform must add `var(--wbob, 0px)`;
+  - print resets the chip `transform`.
+- **Narrow screens:** where the boxes span the page (a phone), horses can't pass them and roam
+  only in the poem's area. Nobody gets stuck (checked at 375px).
+- **Frame cost, 60 horses:** about 1.9ms per walk frame in Chromium (mostly the style recalc
+  from the `href` / `--bob` writes) and about 0.15ms in WebKit. All 60 going home: about
+  3.9ms in Chromium. No frame gap over 50ms in either engine.
