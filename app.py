@@ -673,6 +673,14 @@ def sitemap_xml():
 _THESIS_ROBOTS = 'noindex, nofollow, noarchive, noimageindex'
 
 
+@app.route('/howardthesis')
+def howardthesis_noslash():
+    # Explicit, so Werkzeug's own strict-slash redirect doesn't fire: that one
+    # builds an absolute URL from the proxied Host (127.0.0.1:8765). A plain
+    # path keeps the Location relative.
+    return redirect('/howardthesis/', 301)
+
+
 @app.route('/howardthesis/', defaults={'path': ''})
 @app.route('/howardthesis/<path:path>')
 def howardthesis(path):
