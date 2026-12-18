@@ -19,6 +19,9 @@
 </head>
 <body class="{% if is_admin_page %}view-plain admin-page{% else %}view-{{ view_mode }}{% if view_decorated %} view-decorated{% endif %}{% endif %}">
 {% if view_mode == 'fancy' and not is_admin_page %}{% include '_horse_sprite.html' %}{% endif %}
+{#- Idle animations (2.5.2): Fancy poem permalinks with Horse Animations on, only. #}
+{% set horse_idle = view_mode == 'fancy' and horse_anim and not is_admin_page and request.endpoint == 'poem_permalink' %}
+{% if horse_idle %}{% include '_horse_idle_sprite.html' %}{% endif %}
 <div class="site-nav-bar">
   <nav class="site-nav" id="site-nav">
     <div class="nav-brand">
@@ -50,6 +53,10 @@
           <form class="mode-menu-form" method="post" action="{{ url_for('set_view_mode') }}">
             <input type="hidden" name="next" value="{{ request.path }}">
             <button class="mode-opt{% if view_mode == 'fancy' %} mode-opt-current{% endif %}"  type="submit" name="mode" value="fancy">Fancy</button>
+            {% if view_mode == 'fancy' %}
+            <button class="mode-opt mode-subopt{% if not horse_anim %} mode-opt-current{% endif %}" type="submit" name="anim" value="off">No Animations</button>
+            <button class="mode-opt mode-subopt{% if horse_anim %} mode-opt-current{% endif %}"     type="submit" name="anim" value="on">Horse Animations</button>
+            {% endif %}
             <button class="mode-opt{% if view_mode == 'plain' %} mode-opt-current{% endif %}"  type="submit" name="mode" value="plain">Plain</button>
             <button class="mode-opt{% if view_mode == 'reader' %} mode-opt-current{% endif %}" type="submit" name="mode" value="reader">Reader</button>
           </form>
@@ -177,6 +184,9 @@
 
 {% if view_mode == 'fancy' and not is_admin_page %}
 <script defer src="{{ url_for('static', filename='horse-shimmer.js') }}"></script>
+{% endif %}
+{% if horse_idle %}
+<script defer src="{{ url_for('static', filename='horse-idle.js') }}"></script>
 {% endif %}
 
 <script>

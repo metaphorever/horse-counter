@@ -286,7 +286,14 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - Verified in Playwright Chromium and WebKit: no bake refusals; `href` swaps repaint in WebKit; the cap holds; off-screen chips stay still; the tab pauses when hidden; reduced motion bails.
   - Finding: only 3 stance pairs differ in 1–2 legs, so Parked out, Gathered and Mid-step horses can't shift unless 3–4-leg pairs are added. All 15 solve.
   - **Design check passed, same day.** Clover: "These are cute. The frame rate is a little chunky but I think it's charming like that." The starting knobs (12fps) and three shift pairs stand, and the tail swap stays (OQ1 resolved). Clover may retune later.
-  - **Next: 2.5.2 step 3, app wiring** (the Horse Animations setting, `data-pose` in `horse_svg()`, permalink gating + includes, shimmer events), then local verification → PR → deploy → Clover's live test · Opus · high. Nothing is live until then.
+  - ~~**Next: 2.5.2 step 3, app wiring**~~ Done 2026-12-18, below.
+- **2026-12-18: 2.5.2 build step 3, app wiring, done** (`sessions/2026-12-18-phase-2.5.2-app-wiring.md`). The PR is stacked on #141. Not deployed yet.
+  - **Horse Animations setting**, on by default: `resolve_horse_anim()` (pref → `horse_anim` cookie → on), `anim` on `/set-view-mode`, the `horse_animations` pref, the `horse_anim` global. "No Animations" / "Horse Animations" sit indented under Fancy in the View menu, and on Profile → Display mode (Fancy only).
+  - `data-pose` on `horse_svg()`'s `<svg class="hz">`, matching the harness's `poseChip()`.
+  - The idle sprite and `horse-idle.js` are included only when `view_mode == 'fancy' and horse_anim and request.endpoint == 'poem_permalink'`.
+  - `horse-shimmer.js` hides the famous band on `hz-idle-start` and rebuilds its mask on `hz-idle-end`.
+  - Verified locally in Playwright Chromium and WebKit: the cap holds; off-screen chips stay still; every chip ends in a pool pose; WebKit repaints frames and the rebuilt band (pixel-checked); reduced motion and JS off stay static; no idle assets on any other page or with animations off; no page errors.
+  - **Next: merge #141 and this PR → deploy → Clover's live test** (5 holds in the session log). Then close 2.5.2 and spec 2.5.3 Roam Free · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).

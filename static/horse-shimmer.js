@@ -8,6 +8,11 @@
  *
  * The mask is a copy of the chip's own horse_svg() markup (macros.html), so it
  * follows whatever pose that chip was given (2.5.1 varies it per render).
+ *
+ * Idles (2.5.2): horse-idle.js fires hz-idle-start / hz-idle-end on a chip as
+ * it moves. The band hides while the horse moves, and on end the mask is
+ * rebuilt from the chip's new <use> refs, so it's never stale past one idle.
+ * This script needs no other knowledge of idles.
  */
 (function () {
   if (!document.body.classList.contains('view-fancy')) return;
@@ -56,6 +61,25 @@
       '</svg>';
     chip.insertAdjacentHTML('beforeend', svg);
   }
+
+  function shineOf(e) {
+    var chip = e.target && e.target.closest ? e.target.closest('.poem-horse.famous-horse') : null;
+    return chip ? { chip: chip, shine: chip.querySelector('.hz-shine') } : null;
+  }
+  document.addEventListener('hz-idle-start', function (e) {
+    var s = shineOf(e);
+    if (s && s.shine) s.shine.style.visibility = 'hidden';
+  });
+  document.addEventListener('hz-idle-end', function (e) {
+    var s = shineOf(e);
+    if (!s) return;
+    try {
+      if (!s.shine) { enhance(s.chip); return; }
+      var mask = s.shine.querySelector('mask');
+      if (mask) mask.innerHTML = maskParts(s.chip);  // keep the band, so the sweep doesn't jump
+      s.shine.style.visibility = '';
+    } catch (err) { /* never break the page for a flourish */ }
+  });
 
   var chips = document.querySelectorAll('.poem-horse.famous-horse');
   for (var i = 0; i < chips.length; i++) {

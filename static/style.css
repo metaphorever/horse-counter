@@ -287,6 +287,8 @@ h2 {
 .mode-opt:hover, .mode-opt:focus-visible { background: #f0ead8; color: #2d4a10; outline: none; }
 .mode-opt-current { font-weight: 700; color: #2d4a10; }
 .mode-opt-current::before { content: '\2713\00A0'; }
+/* Horse Animations (2.5.2): Fancy's sub-choice, indented under Fancy */
+.mode-subopt { margin-left: 18px; width: calc(100% - 18px); font-size: 11px; }
 
 /* First-run strip */
 .mode-firstrun {
@@ -326,6 +328,8 @@ h2 {
   background: #5a7a2a; color: #fdf8f0; border-color: #5a7a2a;
 }
 .mode-prefs-form .mode-opt-current::before { content: none; }
+.mode-prefs-sub-hint { margin-top: 12px; }
+.mode-prefs-sub .mode-opt { font-size: 11px; padding: 4px 12px; }
 
 /* Hamburger (hidden on desktop) */
 .nav-hamburger {
