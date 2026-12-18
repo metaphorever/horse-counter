@@ -39,7 +39,9 @@ from datetime import datetime, timezone
 from flask import (
     Flask, g, request, redirect, session, url_for,
     render_template, flash, jsonify, make_response, get_template_attribute,
+    send_from_directory, abort,
 )
+from werkzeug.security import safe_join
 from functools import wraps
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -47,7 +49,7 @@ from flask_limiter.util import get_remote_address
 from config import (
     SECRET_KEY, SESSION_LIFETIME_SECONDS,
     TUMBLR_BLOG_NAME, HORSES_RICH_FILE, HORSES_LEGACY_FILE, HORSE_OVERRIDES_FILE,
-    FAMOUS_HORSES_FILE,
+    FAMOUS_HORSES_FILE, HOWARDTHESIS_DIR,
     get_horse_emoji, build_default_tags,
     OPTIONAL_TAGS, POST_SUFFIX, SEO_TAGS, format_prefix,
 )
@@ -84,6 +86,7 @@ from poem_db import (
     update_poem_status,
     delete_poem,
     list_published as list_published_poems,
+    list_published_for_sitemap,
     get_poems_featuring_horse,
     browse_poems,
     count_browse_poems,
@@ -344,6 +347,12 @@ def rfc2822(ts):
     else:
         dt = datetime.fromtimestamp(float(ts), tz=timezone.utc)
     return dt.strftime('%a, %d %b %Y %H:%M:%S +0000')
+
+
+@app.template_filter('w3cdate')
+def w3cdate(ts):
+    """Format a Unix timestamp as a W3C date (for sitemap <lastmod>)."""
+    return datetime.fromtimestamp(float(ts), tz=timezone.utc).strftime('%Y-%m-%d')
 
 
 def _auto_check_tags(post_data: dict) -> set:
@@ -630,6 +639,62 @@ def privacy():
 @app.route('/data-deletion')
 def data_deletion():
     return render_template('data_deletion.html')
+
+
+# ── Crawlers: robots.txt + sitemap ───────────────────────────────────────────
+# Apache proxies every path to gunicorn, so root-level files have to be routes.
+
+@app.route('/robots.txt')
+def robots_txt():
+    return send_from_directory(app.static_folder, 'robots.txt',
+                               mimetype='text/plain', max_age=86400)
+
+
+# Public pages worth listing besides the poems themselves.
+_SITEMAP_PAGES = ('featured', 'browse', 'pasture', 'count', 'poetry_editor',
+                  'terms', 'privacy')
+
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    pages = [url_for(ep) for ep in _SITEMAP_PAGES]
+    poems = list_published_for_sitemap()
+    xml = render_template('sitemap.xml', pages=pages, poems=poems)
+    resp = make_response(xml)
+    resp.headers['Content-Type'] = 'application/xml; charset=utf-8'
+    return resp
+
+
+# ── Hosted static site: /howardthesis/ ───────────────────────────────────────
+# A family member's old static site, uploaded to HOWARDTHESIS_DIR by SFTP.
+# Served as plain files: no directory listings, index.html for folders, and a
+# noindex header on every response (robots.txt also asks crawlers to skip it).
+
+_THESIS_ROBOTS = 'noindex, nofollow, noarchive, noimageindex'
+
+
+@app.route('/howardthesis')
+def howardthesis_noslash():
+    # Explicit, so Werkzeug's own strict-slash redirect doesn't fire: that one
+    # builds an absolute URL from the proxied Host (127.0.0.1:8765). A plain
+    # path keeps the Location relative.
+    return redirect('/howardthesis/', 301)
+
+
+@app.route('/howardthesis/', defaults={'path': ''})
+@app.route('/howardthesis/<path:path>')
+def howardthesis(path):
+    full = safe_join(HOWARDTHESIS_DIR, path)
+    if full is None:
+        abort(404)
+    if os.path.isdir(full):
+        if path and not path.endswith('/'):
+            # Relative links inside the folder need the trailing slash.
+            return redirect(url_for('howardthesis', path=path + '/'), 301)
+        path = path + 'index.html'
+    resp = send_from_directory(HOWARDTHESIS_DIR, path, max_age=86400)
+    resp.headers['X-Robots-Tag'] = _THESIS_ROBOTS
+    return resp
 
 
 # ── Poet profile ──────────────────────────────────────────────────────────────

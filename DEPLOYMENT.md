@@ -157,6 +157,14 @@ Clerk ID.
 - `data/horses.json.gz` (~29 MB) — in `.gitignore`. Must be SFTP'd from local
   on fresh deploy. (`scp` hung — use SFTP.) Without it, the dictionary fails
   to load and counting is disabled.
+- `hosted/howard_thesis/` (~132 MB, ~2,560 files): a family member's old static
+  site, served at `https://poet.horse/howardthesis/`. `hosted/` is in
+  `.gitignore`. Upload by SFTP to
+  `/data/home/metaphorever/horse-counter/hosted/howard_thesis/`, so that
+  `index.html` sits directly inside `howard_thesis/`. To keep it somewhere
+  else, set `HOWARDTHESIS_DIR` in `.env` and restart. Folders without an
+  `index.html` return 404 (no directory listings), and every response carries
+  `X-Robots-Tag: noindex`.
 
 ## Deploying code changes
 
