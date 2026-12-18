@@ -17,7 +17,9 @@
  *   - the frame timer runs only while a horse is moving, and stops while the tab
  *     is hidden;
  *   - each chip gets hz-idle-start / hz-idle-end events (horse-shimmer.js hides
- *     and rebuilds the famous band on them).
+ *     and rebuilds the famous band on them);
+ *   - suspend(chip) / resume(chip) (2.5.3): horse-roam.js takes a horse while it
+ *     walks; a suspended horse is never idled.
  *
  * The harness drives this same file (window.HZ_IDLE_MANUAL = true, then
  * hzIdle.init()), so what is approved there is what ships.
@@ -171,6 +173,7 @@
     moving--;
     schedule(h);
     emit(h, 'hz-idle-end', { kind: kind, from: from, pose: h.pose });
+    if (h.suspended && h.onFree) { var cb = h.onFree; h.onFree = null; cb(); }  // horse-roam.js was waiting
   }
 
   // ── Timing ──────────────────────────────────────────────────────────────────
@@ -183,7 +186,7 @@
     var t = now(), soonest = Infinity;
     for (var i = 0; i < horses.length; i++) {
       var h = horses[i];
-      if (h.seq || !h.visible) continue;
+      if (h.seq || !h.visible || h.suspended) continue;
       if (!h.next) schedule(h, true);
       if (h.next <= t && !stopped) {
         if (moving >= K.maxMoving) h.next = t + rand(1000, 3000);
@@ -278,8 +281,29 @@
   // Play one idle now on this chip, past the cap and the schedule (harness buttons).
   function play(chip, kind, opts) {
     var h = chip && chip._hzIdle;
-    if (!live || !h || h.seq) return false;
+    if (!live || !h || h.seq || h.suspended) return false;
     return start(h, kind, opts);
+  }
+  // Roam Free (2.5.3): horse-roam.js takes a horse before it walks and hands it back
+  // when it stands again. A suspended chip is never picked for an idle. If it's mid-idle,
+  // the idle finishes first, so the horse is in a pool pose: cb runs then (or at once).
+  function suspend(chip, cb) {
+    var h = chip && chip._hzIdle;
+    if (!h || !h.seq) { if (h) h.suspended = true; if (cb) cb(); return true; }
+    h.suspended = true; h.onFree = cb || null;
+    return false;
+  }
+  // Hand a chip back: its data-pose (a pool pose, written by horse-roam.js) is its pose now.
+  function resume(chip) {
+    var h = chip && chip._hzIdle;
+    if (!h) return false;
+    h.suspended = false; h.onFree = null;
+    if (h.seq) return true;  // still finishing an idle: that ends in a pool pose by itself
+    var p = (h.svg.getAttribute('data-pose') || '').split(/\s+/);
+    if (POOL && p.length === 3 && p[0] in POOL.stance && p[1] in POOL.head && p[2] in POOL.tail) h.pose = { stance: p[0], head: p[1], tail: p[2] };
+    schedule(h);
+    wake();
+    return true;
   }
   // Put a chip in a pool pose at once, cancelling its idle (harness).
   function setPose(chip, p) {
@@ -299,7 +323,7 @@
   }
 
   window.hzIdle = {
-    init: init, stop: stop, play: play, setPose: setPose,
+    init: init, stop: stop, play: play, setPose: setPose, suspend: suspend, resume: resume,
     knobs: function () { return K; },
     state: function () { return { live: live, moving: moving, horses: horses.length, paused: paused, stopped: stopped }; }
   };
