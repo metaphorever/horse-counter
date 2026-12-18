@@ -3,7 +3,9 @@
 **Model:** Opus · **Effort:** high
 **Depends on:** 2.4 (SVG chip art system — separable parts, single-`<svg>`-per-chip render)
 **Status:** overview FINAL; **asset shape AMENDED 2026-09-10** (posable segments,
-posed and baked by Claude — see 2.5.1); 2.5.2 / 2.5.3 to spec after 2.5.1 ships
+posed and baked by Claude — see 2.5.1); **sub-phases AMENDED 2026-12-18** (2.5.2 is
+now idle animations, the walk cycle moves to 2.5.3 — see the amendment just below);
+2.5.1 closed 2026-11-10; 2.5.2 specced (`spec/phase-2.5.2-idle-animations.md`)
 **Promotes:** the "Fancy-mode motion + roaming sub-toggles" backlog item (Clover, 2026-05-23)
 
 This is the umbrella for bringing the Fancy-view horses to life: varied static
@@ -11,6 +13,43 @@ poses, a frame-based walk-cycle, and free roaming across the field. It records t
 shared decisions, vocabulary, architecture, and build order. **Each sub-phase gets
 its own full spec, written only once the previous one has shipped and its lessons
 are in hand.** We deliberately do not over-spec the later phases here.
+
+---
+
+## Amendment 2026-12-18 — two modes, idles first
+
+Clover's picture of the finished feature, from the 2.5.2 spec session, is **two
+animation modes, on poem permalink pages only**:
+
+- **Poem Formation:** horses stand in their random 2.5.1 poses with idle animations
+  (tail swishes, weight shifts, head dips to graze). No walking.
+- **Roam Free:** horses wander the page with basic collision avoidance, pausing to
+  graze or hang out. Switching back to Formation sends them back to their original
+  spots.
+
+If animation is on, every poem loads in Formation. One button at the top of the page
+toggles Roam Free ↔ Formation. By default the horses are released by themselves once
+the poem has probably been read: after about a minute with the whole poem on screen,
+or once the last horse has scrolled into view. A manual toggle sticks for that page
+view.
+
+What this changes in the rest of this document (sections below are kept as written,
+for history):
+- **2.5.2 is Idle animations** (Formation), not the walk cycle. In-place walking is
+  gone: only roaming horses walk. Spec: `spec/phase-2.5.2-idle-animations.md`.
+- **2.5.3 is Roam Free:** the walk cycle *and* wandering, plus the toggle button and
+  auto-release. Carried into it: the bob toggle and the name riding the bob (decided
+  2026-09-14), the 16-frame walk bake, the frame-swap and frame-rate questions, and
+  walk page-weight gating.
+- **The control strip below is superseded** by the single Formation ↔ Roam Free
+  button. The View-menu tree (Fancy → No Animations / Horse Animations) stays and
+  ships in 2.5.2, **on by default**.
+- **Gaits (Graze / Walk / Trot)** aren't in Clover's picture. They're parked for the
+  2.5.3 spec to keep or drop, not deleted.
+- **Animation is permalink-only for both modes.** Every other Fancy surface keeps
+  2.5.1's static poses.
+- **"Find their way back"** vs this document's "avoidance only, no route-planning":
+  settle at 2.5.3. Walking home while steering around obstacles may be all it needs.
 
 ---
 
@@ -27,8 +66,8 @@ the lowest stakes**:
 | Phase | Name | Ships | Risk it retires |
 |---|---|---|---|
 | **2.5.1** | Static pose variation | Per-render varied stance + head angle + facing; no animation, no layout change | The posable horse + the pose/bake pipeline — **the art gate for the whole arc** |
-| **2.5.2** | Walk-cycle | Frame-animated legs + tail swish + head motion; "Hold Your Horses" (animate in place) | Animation technique + perf at herd scale |
-| **2.5.3** | Wander | Horses roam the grass field; "Set Horses Loose" + gaits + Return to Formation | The layout break-out + the roaming controller |
+| **2.5.2** | ~~Walk-cycle~~ **Idle animations** *(amended 2026-12-18)* | Horses in formation now and then swish, graze and shift weight; Horse Animations setting | Runtime frame-swapping + the idle bake |
+| **2.5.3** | ~~Wander~~ **Roam Free** *(amended 2026-12-18)* | Walk cycle + horses roam the poem page; Formation ↔ Roam Free button; auto-release | The layout break-out + the roaming controller + the walk |
 
 Static pose variation lands **everywhere `render_chip` renders server-side** (it's
 a cheap global macro change). The **Wander** feature is the one scoped
@@ -117,12 +156,14 @@ still gets ordinary `<use>` refs, no JS posing. Full rationale and measurements 
    parts template + harness → Clover's design sprint → Claude poses and bakes),
    then render a server-side random rule-constrained pose per horse. *Full spec:
    `spec/phase-2.5.1-static-pose-variation.md`.*
-2. **2.5.2 Walk-cycle** — animate the frames; wire "Horse Animations / Hold Your
-   Horses"; the View-menu tree + persistence; tail swish + head motion. *Spec
-   after 2.5.1 ships.*
-3. **2.5.3 Wander** — break chips out of inline flow onto the grass field; the
-   roaming controller (random drift, edge + obstacle avoidance); gaits; Set Loose
-   / Return to Formation. *Spec after 2.5.2 ships.*
+2. **2.5.2 Idle animations** *(amended 2026-12-18; was "Walk-cycle")* — tail
+   swish, graze dip and weight shift on horses in formation; the Horse Animations
+   setting in the View-menu tree, on by default; permalink only. *Full spec:
+   `spec/phase-2.5.2-idle-animations.md`.*
+3. **2.5.3 Roam Free** *(amended 2026-12-18; was "Wander")* — the walk cycle; break
+   chips out of inline flow onto the page; the roaming controller (random drift,
+   edge + obstacle avoidance, pauses to graze); the Formation ↔ Roam Free button and
+   auto-release. *Spec after 2.5.2 ships.*
 
 ---
 
@@ -198,6 +239,10 @@ Not blocking 2.5.1; resolve when its phase is specced.
   named anywhere. Under the posable model they're cheap: head and tail are pose
   swaps, and a weight shift is a move between two standing-pool stances, so the
   2.5.1 pool doubles as idle keyframes. Scope them at 2.5.2 spec time.
+  **Resolved 2026-12-18:** idles *are* 2.5.2 now. Tail swish, graze dip and weight
+  shift are in; "stretch" is logged in ROADMAP for later.
+  (Per the amendment at the top, the walk items above — per-gait poses, frame-swap,
+  frame rate, stride vs body bob — now belong to 2.5.3.)
 - **Parade mode (2.5.3 candidate)** — *Clover, 2026-09-14,* prompted by the
   harness's lock-step length ladder: every horse in a poem walks the same way in
   lock-step, parading back and forth across the screen. The no-bob toggle
