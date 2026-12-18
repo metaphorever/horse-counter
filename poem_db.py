@@ -213,6 +213,20 @@ def list_published(limit: int = 50, offset: int = 0) -> List[Dict]:
     return [_row_to_poem(r) for r in rows]
 
 
+def list_published_for_sitemap() -> List[Dict]:
+    """Every published poem's short_code and timestamps, newest first.
+
+    Lightweight on purpose: no lines_json, so the sitemap doesn't parse and
+    enrich every poem."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """SELECT short_code, published_at, edited_at FROM poems
+               WHERE status = 'published'
+               ORDER BY published_at DESC""",
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
 _BROWSE_SORTS = {
     'newest':  'p.published_at DESC',
     'oldest':  'p.published_at ASC',

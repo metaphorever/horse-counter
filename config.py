@@ -57,6 +57,12 @@ HORSES_LEGACY_FILE    = os.path.join(BASE_DIR, 'horses_compressed.json.gz')
 HORSE_OVERRIDES_FILE  = os.path.join(BASE_DIR, 'data', 'horse_overrides.json')
 FAMOUS_HORSES_FILE    = os.path.join(BASE_DIR, 'data', 'famous_horses.json')
 
+# Hosted third-party static site, served at /howardthesis/. Uploaded to the VPS
+# by SFTP, not committed (hosted/ is gitignored). Override with HOWARDTHESIS_DIR.
+HOWARDTHESIS_DIR = os.environ.get(
+    'HOWARDTHESIS_DIR', os.path.join(BASE_DIR, 'hosted', 'howard_thesis')
+)
+
 # ── Session ───────────────────────────────────────────────────────────────────
 SESSION_LIFETIME_SECONDS = 86400  # 24 hours
 
