@@ -293,7 +293,8 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - The idle sprite and `horse-idle.js` are included only when `view_mode == 'fancy' and horse_anim and request.endpoint == 'poem_permalink'`.
   - `horse-shimmer.js` hides the famous band on `hz-idle-start` and rebuilds its mask on `hz-idle-end`.
   - Verified locally in Playwright Chromium and WebKit: the cap holds; off-screen chips stay still; every chip ends in a pool pose; WebKit repaints frames and the rebuilt band (pixel-checked); reduced motion and JS off stay static; no idle assets on any other page or with animations off; no page errors.
-  - **Next: merge #141 and this PR → deploy → Clover's live test** (5 holds in the session log). Then close 2.5.2 and spec 2.5.3 Roam Free · Opus · high.
+  - **Live 2026-12-18 (#141 + #144) and verified by Clover the same day: all five holds passed. 2.5.2 is CLOSED** (`sessions/2026-12-18-phase-2.5.2-close.md`).
+  - **Next: spec Phase 2.5.3, Roam Free** (walk cycle + wander, permalink only; Formation ↔ Roam Free button + auto-release; bob toggle; frame-swap question) · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).
@@ -338,4 +339,4 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
 - Account-action test-account holds — not blocking, test when convenient
 - Editor section label size parity (Poem / Stable labels should be same size) — slot into next small-items session
 
-Phases shipped and verified: 1.4, 1.12, 1.13, 1.13.1, 1.14, 1.15, 1.16, 1.17, 1.19, 1.20, 1.21, 1.23, 1.29, 2.2, 2.3, **2.4 (live + fully verified 2026-06-19, all holds cleared)**, 2.6, **2.5.1 (live + fully verified 2026-11-10)**. Collection pages verified 2026-05-24. All Phase 1 holds cleared 2026-05-25.
+Phases shipped and verified: 1.4, 1.12, 1.13, 1.13.1, 1.14, 1.15, 1.16, 1.17, 1.19, 1.20, 1.21, 1.23, 1.29, 2.2, 2.3, **2.4 (live + fully verified 2026-06-19, all holds cleared)**, 2.6, **2.5.1 (live + fully verified 2026-11-10)**, **2.5.2 (live + fully verified 2026-12-18)**. Collection pages verified 2026-05-24. All Phase 1 holds cleared 2026-05-25.
