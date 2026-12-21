@@ -2333,7 +2333,7 @@ body.admin-page .login-box::before { display: none; }
     margin: 4px 0;
   }
   .admin-reports-table .admin-nowrap { white-space: normal; color: #7a6a3a; font-size: 12px; display: inline; }
-  .admin-reports-table .admin-actions { padding-top: 6px; }
+  .admin-reports-table .admin-actions { padding-top: 6px; flex-wrap: wrap; white-space: normal; }
   /* Hide reporter IP on mobile to save space */
   .admin-reports-table .admin-row-inactive { opacity: .6; }
 }
@@ -2372,6 +2372,9 @@ body.admin-page .login-box::before { display: none; }
 .btn-sm { font-size: 11px; padding: 2px 7px; }
 .admin-section-alert { background: #fdf8ed; border: 1px solid #c4a96b; border-radius: 3px; padding: 12px 16px; margin-bottom: 16px; }
 .admin-section-alert h2 { margin-top: 0; }
+/* Feedback form spam trap: off-screen, not display:none (some bots skip hidden inputs). */
+.feedback-trap { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.nav-badge-count { display: inline-block; font: 700 11px 'Courier Prime','Courier New',monospace; background: #c4a030; color: #fff; border-radius: 10px; padding: 0 6px; margin-left: 4px; vertical-align: middle; line-height: 16px; }
 .admin-badge-count { display: inline-block; font: 700 11px 'Courier Prime','Courier New',monospace; background: #c4a030; color: #fff; border-radius: 10px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
 .admin-cat-edit-form { margin-bottom: 8px; }
 .admin-cat-head-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }

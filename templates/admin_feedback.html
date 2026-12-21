@@ -12,24 +12,30 @@
        href="{{ url_for('admin_feedback', show='unread') }}">Unread</a>
     <a class="admin-filter-btn {% if show == 'all' %}admin-filter-active{% endif %}"
        href="{{ url_for('admin_feedback', show='all') }}">All</a>
+    <a class="admin-filter-btn {% if show == 'spam' %}admin-filter-active{% endif %}"
+       href="{{ url_for('admin_feedback', show='spam') }}">Spam</a>
   </div>
 
+  {% if show == 'spam' %}
+  <p class="admin-empty">Caught by the form's spam trap or marked by hand. Not counted as unread. <strong>Not spam</strong> moves a message back to Unread.</p>
+  {% endif %}
+
   {% if items %}
-  <table class="admin-table">
+  <table class="admin-table admin-reports-table">
     <thead>
       <tr>
         <th>Message</th>
         <th>From</th>
         <th>Contact</th>
         <th>Received</th>
-        <th>GitHub</th>
+        <th>{% if show == 'spam' %}Why{% else %}GitHub{% endif %}</th>
         <th></th>
       </tr>
     </thead>
     <tbody>
       {% for item in items %}
-      <tr class="{% if item.read_at %}admin-row-inactive{% endif %}">
-        <td style="max-width:360px; white-space:pre-wrap; word-break:break-word">{{ item.message }}</td>
+      <tr class="{% if item.read_at or item.spam_reason %}admin-row-inactive{% endif %}">
+        <td style="min-width:220px; max-width:360px; white-space:pre-wrap; word-break:break-word">{{ item.message }}</td>
         <td>
           {% if item.user_slug %}
             <a href="{{ url_for('user_profile', slug=item.user_slug) }}">{{ item.user_display_name }}</a>
@@ -40,28 +46,51 @@
         <td class="admin-nowrap">{{ item.contact or '—' }}</td>
         <td class="admin-nowrap">{{ item.created_at | datefmt }}</td>
         <td>
-          {% if item.github_issue_url %}
+          {% if show == 'spam' %}
+            {{ {'honeypot': 'trap field', 'too-fast': 'too fast', 'no-token': 'no form token', 'admin': 'marked by hand'}.get(item.spam_reason, item.spam_reason) }}
+          {% elif item.github_issue_url %}
             <a href="{{ item.github_issue_url }}" target="_blank" rel="noopener">issue</a>
           {% else %}
             —
           {% endif %}
         </td>
         <td class="admin-actions">
-          {% if not item.read_at %}
-          <form method="post"
-                action="{{ url_for('admin_feedback_mark_read', feedback_id=item.id) }}"
-                style="display:inline">
+          {% if show != 'spam' and not item.read_at %}
+          <form method="post" action="{{ url_for('admin_feedback_action', feedback_id=item.id, action='read') }}" style="display:inline">
             <input type="hidden" name="show" value="{{ show }}">
             <button class="btn-sec admin-btn-sm" type="submit">Mark read</button>
           </form>
           {% endif %}
+          {% if show != 'spam' and not item.github_issue_url %}
+          <form method="post" action="{{ url_for('admin_feedback_action', feedback_id=item.id, action='issue') }}" style="display:inline"
+                onsubmit="return confirm('Post this message to a public GitHub issue? Only the message text goes: no contact, no browser, no account. Check the message itself for anything private first.')">
+            <input type="hidden" name="show" value="{{ show }}">
+            <button class="btn-sec admin-btn-sm" type="submit">Open GitHub issue</button>
+          </form>
+          {% endif %}
+          {% if show == 'spam' %}
+          <form method="post" action="{{ url_for('admin_feedback_action', feedback_id=item.id, action='not-spam') }}" style="display:inline">
+            <input type="hidden" name="show" value="{{ show }}">
+            <button class="btn-sec admin-btn-sm" type="submit">Not spam</button>
+          </form>
+          {% else %}
+          <form method="post" action="{{ url_for('admin_feedback_action', feedback_id=item.id, action='spam') }}" style="display:inline">
+            <input type="hidden" name="show" value="{{ show }}">
+            <button class="btn-sec admin-btn-sm" type="submit">Spam</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('admin_feedback_action', feedback_id=item.id, action='delete') }}" style="display:inline"
+                onsubmit="return confirm('Delete this message for good? This cannot be undone.')">
+            <input type="hidden" name="show" value="{{ show }}">
+            <button class="btn-danger admin-btn-sm" type="submit">Delete</button>
+          </form>
         </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p class="admin-empty">No {{ 'unread' if show == 'unread' else '' }} feedback.</p>
+  <p class="admin-empty">No {{ show if show != 'all' else '' }} feedback.</p>
   {% endif %}
 </div>
 {% endblock %}

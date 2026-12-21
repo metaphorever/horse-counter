@@ -43,6 +43,13 @@
     <p class="field-hint">Only used to follow up on your report. Never shared.</p>
   </div>
 
+  {# Spam trap. People never see or fill this; bots that fill every field do. #}
+  <div class="feedback-trap" aria-hidden="true">
+    <label for="website">Leave this empty</label>
+    <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" value="">
+  </div>
+  <input type="hidden" name="ft" value="{{ form_token }}">
+
   <button type="submit" class="btn-primary">send report</button>
 </form>
 {% endif %}

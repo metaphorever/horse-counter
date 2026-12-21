@@ -314,6 +314,11 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - Claude error, caught by testing: real pages' extra boxes trapped horses on the way home; fixed in `homeTarget()`.
   - All 51 feedback issues deleted (spam + Clover's test). The form still publishes contact info to public issues: next fix.
   - **Next: Clover's live test** (6 holds in the log), close 2.5.3, then the feedback fix · Opus · high.
+- **2026-12-20: feedback fix built** (`sessions/2026-12-20-feedback-inbox.md`). Side session from the 2.5.3 session, on Clover's 2026-12-19 OK.
+  - The form no longer opens GitHub issues. `/admin/feedback` has **Spam**, **Not spam**, **Delete** and **Open GitHub issue** (message text only), and a Spam filter.
+  - Spam trap: a hidden `website` field + a 3s minimum fill time (signed `ft` timestamp). Trapped messages are stored under Spam with the reason; the sender sees the normal thank-you.
+  - The unread count (spam excluded) also shows on the main nav's Admin menu. New column `feedback.spam_reason` (startup migration).
+  - **Next: Clover's live test** (7 holds in the log) alongside the 2.5.3 holds, then close 2.5.3.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).
