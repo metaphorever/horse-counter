@@ -82,6 +82,14 @@
       <button class="mode-opt{% if not horse_anim %} mode-opt-current{% endif %}" type="submit" name="anim" value="off">No Animations</button>
       <button class="mode-opt{% if horse_anim %} mode-opt-current{% endif %}"     type="submit" name="anim" value="on">Horse Animations</button>
     </form>
+    {% if horse_anim %}
+    <p class="form-hint mode-prefs-sub-hint">Once you've read to the end of a poem, its horses wander off across the page. You can always send them out or call them back with the buttons under the poem.</p>
+    <form class="mode-prefs-form mode-prefs-sub" method="post" action="{{ url_for('set_view_mode') }}">
+      <input type="hidden" name="next" value="{{ url_for('me_profile') }}">
+      <button class="mode-opt{% if not horse_autoroam %} mode-opt-current{% endif %}" type="submit" name="roam" value="off">Stay in Formation</button>
+      <button class="mode-opt{% if horse_autoroam %} mode-opt-current{% endif %}"     type="submit" name="roam" value="on">Roam After Reading</button>
+    </form>
+    {% endif %}
     {% endif %}
   </div>
 </div>

@@ -431,3 +431,67 @@ step 3 builds on the same facts.
 - **Frame cost, 60 horses:** about 1.9ms per walk frame in Chromium (mostly the style recalc
   from the `href` / `--bob` writes) and about 0.15ms in WebKit. All 60 going home: about
   3.9ms in Chromium. No frame gap over 50ms in either engine.
+
+## Build notes — design check, round 1 (2026-12-19)
+
+Clover checked Roam mode. Bob, speed, start/stop, wander, steering and the control are fine as
+they are (the wander and the control with "still need to test more"). Changes:
+
+| Change | Provenance |
+|---|---|
+| **Horses keep clear of each other:** `horsePush` 0.5 → 3 (the slider's old maximum; it now goes to 6). | *Clover decision* |
+| **Going home at walking speed:** `hurry` 2 → 1. Hooves don't slide, so **the trot isn't needed** (open question 2). | *Clover decision* |
+| **Depth:** a horse lower on the page is drawn in front. `z-index` = the horse's own y. | *Clover proposed, Claude approved* |
+| **Tilt:** a walking horse leans to match the slope it's walking, name included, up to `tiltMax` (15°). It levels out before it turns, stops or gets home. | *Clover proposed, to judge by eye;* the 15° cap is Claude's call |
+
+- **Depth numbers stay local.** The script puts `.hz-field` on `.poem-view-body`, which makes it a
+  stacking context at `z-index: 3`, so a y of 2,000 never covers the nav menu or the popover.
+  It replaces the `.poem-horse.hz-roaming { z-index: 3 }` rule. Copy it to `style.css` at step 3.
+- **Print (step 3):** reset the inline `z-index` as well as the transform.
+- **Going home, horses only nudge each other** (`GO_PUSH` 0.5, whatever `horsePush` is). At 3 the
+  push beats the pull home (1.5) and a crowd jams.
+- **Bug fixed:** a long line's end slots can sit past the edge margin (14px in the 60-horse mock).
+  At `hurry` 2 the last steps jumped the gap; at 1 those horses never got home and the safety net
+  faded 7–8 of 60. A horse going home may now walk as far as its own slot.
+- **The safety net** (`homeLimit`, 25s) is now spare time on top of the walk itself, so a long
+  walk isn't mistaken for a stuck horse.
+- **Time to get home:** 24 horses, 8–10s. 60 horses soon after release, about 9s. 60 horses
+  scattered over an 1,800px page (the worst case), 32–38s, half of them within 12–16s. Fades: 0.
+- **Checked in Chromium and WebKit:** no box overlap, tilted boxes included; depth order right in
+  every sample; the cap holds; everyone home, level and in a pool pose; parking, the popover and
+  Reduce Motion work; no page errors. Frame cost about the same as before.
+- **The harness opens with the site's art** (2026-12-19). It used to open with the old template
+  unless that browser had loaded the art before, and Roam mode then showed bare barrels that
+  didn't move (found by Clover). `prototypes/horse-embed-art.py` builds the art in; run it with
+  `--write` after changing the art. Art that can't roam now says so on the page.
+- ~~**Still open:** Clover's second look~~ Done 2026-12-20, below.
+
+### Round 2 and app wiring (2026-12-20)
+
+Clover's second look: the tilt is "very goofy but perfect". Three changes came out of it.
+
+- **No more walking backwards** (found by Clover). A horse kept its old facing for up to
+  `turnDelay` after its heading flipped. Now it stops, levels out, flips, and only then moves.
+  `turnDelay` is the minimum time between turns.
+- **Idles about 25% more often** (*Clover decision*): `gapMin` 8 → 6.5, `gapMax` 25 → 20,
+  `maxMoving` 3 → 4. Simulated: +22% per horse on a 24-horse poem, +30% on a 60-horse one.
+- **A second press is instant** (*Clover decision*). Roam Free again shuffles every horse to a
+  random clear spot and they roam from there. Poem Formation again puts every horse straight in
+  its slot. The buttons' tooltips say so.
+
+App wiring (step 3), and what real pages turned up:
+
+- **More boxes to steer round:** the first-visit view strip, the two fences, the admin toolbar,
+  the report form and flash messages. The harness's mock page has none of these.
+- **Horses stuck on the way home** (Claude's bug, found in testing). Below the poem the boxes sit
+  too close together to walk between, and a horse down there hovered at a corner until the safety
+  net faded it home. `homeTarget()` now counts boxes that close as one, skips corners too near the
+  page's edge, and picks the corner with the shortest whole walk home.
+- **Roam after reading** is an account setting only (`horse_autoroam`, on by default). Signed-out
+  readers always get auto-release.
+- **Checked on local pages, Chromium and WebKit:** no box overlap; depth right; the cap holds;
+  nothing added to Plain, Reader, No Animations or any other page; Reduce Motion and JS off stay
+  static; no sideways scroll at 375px; print clean; auto-release at 60s, cancelled by a press.
+- **Time to get home** on those pages: 24 horses, 18–33s from a shuffle; 60 horses, 42–51s. No
+  fades in the final runs.
+- **Still open:** Clover's check on the live site.

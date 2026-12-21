@@ -270,6 +270,7 @@ def resolve_view() -> tuple[str, bool]:
 # motion overrides it in the browser without changing the saved choice.
 HORSE_ANIM_VALUES  = ('on', 'off')
 DEFAULT_HORSE_ANIM = True
+HORSE_ROAM_VALUES  = ('on', 'off')
 
 
 def resolve_horse_anim() -> bool:
@@ -287,6 +288,18 @@ def resolve_horse_anim() -> bool:
     if cookie in HORSE_ANIM_VALUES:
         return cookie == 'on'
     return DEFAULT_HORSE_ANIM
+
+
+def resolve_horse_autoroam() -> bool:
+    """Roam after reading (2.5.3): may a poem's horses let themselves out?
+
+    Account pref only (`horse_autoroam`), on by default; signed-out readers always
+    get on. Off never removes the Roam Free control, only the countdown.
+    """
+    user = g.get('current_user')
+    if user is None:
+        return True
+    return get_preferences(user['id']).get('horse_autoroam') is not False
 
 
 # Display / reading surfaces — where the skin is most dramatic, and the only
@@ -319,6 +332,7 @@ def inject_globals():
         'blog_name':             TUMBLR_BLOG_NAME,
         'view_mode':             view_mode,
         'horse_anim':            resolve_horse_anim(),
+        'horse_autoroam':        resolve_horse_autoroam(),
         'view_decorated':        view_mode in ('fancy', 'plain') and not is_admin_page,
         'picker_decided':        picker_decided,
         'display_surface':       is_display_surface(),
@@ -585,6 +599,7 @@ _USER_PREF_WRITES = {
     'view_decided':      lambda v: True if v is True else None,
     'strip_empty_lines': lambda v: bool(v) if isinstance(v, bool) else None,
     'horse_animations':  lambda v: v if isinstance(v, bool) else None,
+    'horse_autoroam':    lambda v: v if isinstance(v, bool) else None,
 }
 
 
@@ -623,6 +638,7 @@ def set_view_mode():
       - `mode`   — set the active display mode (a "try it on" click; leaves the
                    first-run picker open so the visitor can keep sampling).
       - `anim`   — 'on' / 'off': Horse Animations, Fancy's sub-choice (2.5.2).
+      - `roam`   — 'on' / 'off': Roam after reading (2.5.3). Account only, no cookie.
       - `decide` — '1' puts the first-run picker away for good (Save or dismiss);
                    the active mode is whatever was last set.
 
@@ -631,6 +647,7 @@ def set_view_mode():
     """
     mode   = request.form.get('mode', '')
     anim   = request.form.get('anim', '')
+    roam   = request.form.get('roam', '')
     decide = request.form.get('decide') == '1'
     user   = g.get('current_user')
 
@@ -649,6 +666,8 @@ def set_view_mode():
         resp.set_cookie('horse_anim', anim, max_age=one_year, samesite='Lax')
         if user is not None:
             update_preferences(user['id'], {'horse_animations': anim == 'on'})
+    if roam in HORSE_ROAM_VALUES and user is not None:
+        update_preferences(user['id'], {'horse_autoroam': roam == 'on'})
     if decide:
         resp.set_cookie('view_decided', '1', max_age=one_year, samesite='Lax')
         if user is not None:

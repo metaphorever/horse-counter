@@ -250,7 +250,7 @@ Open holds:           [testing holds, overrides, flags — or "none"]
 
 ## Current phase
 
-**PHASE: Live — post-launch, Phase 2 in progress (updated 2026-12-18)**
+**PHASE: Live — post-launch, Phase 2 in progress (updated 2026-12-20)**
 
 DNS cutover complete. poet.horse is the primary home of the project. Phase 1 fully shipped and verified. Phase 2 underway — see ROADMAP.md for current priority picture.
 
@@ -307,7 +307,13 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - `horse-idle.js` gained `suspend(chip, cb)` / `resume(chip)`; it is otherwise unchanged.
   - Measured: **38.1 px/s** (the hooves don't slide), a bob of 0–3px, stop swaps of ~8px a hoof (the spec's jump flag), and a 60-horse frame cost of ~1.9ms in Chromium / ~0.15ms in WebKit.
   - Claude's calls: going home isn't capped by `maxWalking`; the fore fetlock limit went 30 → 32° (the walk's mid-stance wants 31.1°).
-  - **Next: Clover's design check in the harness** (8 questions in the log), then **step 3, app wiring** · Opus · high.
+  - ~~**Next: Clover's design check in the harness**~~ Done, below.
+- **2026-12-20: 2.5.3 design check passed and step 3, app wiring, done** (#149; `sessions/2026-12-20-phase-2.5.3-app-wiring.md`).
+  - Clover's changes: strong horse push, depth by vertical position, a tilt on slopes ("very goofy but perfect"), no walking backwards, idles ~25% more often, a second press is instant (shuffle / jump home).
+  - Roam Free runs on Fancy permalinks with Horse Animations on; **Roam After Reading** profile setting (account only, on by default).
+  - Claude error, caught by testing: real pages' extra boxes trapped horses on the way home; fixed in `homeTarget()`.
+  - All 51 feedback issues deleted (spam + Clover's test). The form still publishes contact info to public issues: next fix.
+  - **Next: Clover's live test** (6 holds in the log), close 2.5.3, then the feedback fix · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).
