@@ -277,7 +277,8 @@ CREATE TABLE IF NOT EXISTS feedback (
     user_agent       TEXT    NOT NULL DEFAULT '',
     created_at       REAL    NOT NULL,
     github_issue_url TEXT,
-    read_at          REAL                           -- null = unread
+    read_at          REAL,                          -- null = unread
+    spam_reason      TEXT                           -- null = not spam; see db/seed.py
 );
 
 CREATE INDEX IF NOT EXISTS idx_feedback_created ON feedback(created_at DESC);

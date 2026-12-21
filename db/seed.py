@@ -51,6 +51,9 @@ _COLUMN_MIGRATIONS = [
     # An item leaves the queue once both are in (posted, skipped).
     ('crosspost_queue', 'tumblr_status',  "TEXT"),
     ('crosspost_queue', 'bluesky_status', "TEXT"),
+    # Feedback spam (2026-12-20): NULL = not spam; 'honeypot' / 'too-fast' /
+    # 'no-token' = caught by the form's trap; 'admin' = marked by hand.
+    ('feedback', 'spam_reason', "TEXT"),
 ]
 
 

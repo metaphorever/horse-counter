@@ -65,13 +65,14 @@
           <div class="nav-group" data-nav-group>
             <button class="nav-item nav-item-btn"
                     aria-expanded="false" aria-haspopup="true">
-              Admin
+              Admin{% if unread_feedback_count %}<span class="nav-badge-count" title="Unread feedback">{{ unread_feedback_count }}</span>{% endif %}
               <span class="nav-caret" aria-hidden="true">&#x25BE;</span>
             </button>
             <div class="nav-sub nav-sub-right" role="menu">
               <a class="nav-sub-item" href="/admin/poem-queue"      role="menuitem">Queue</a>
               <a class="nav-sub-item" href="/admin/crosspost-queue" role="menuitem">Cross-post</a>
               <a class="nav-sub-item" href="/admin/reports"         role="menuitem">Reports</a>
+              <a class="nav-sub-item" href="/admin/feedback"        role="menuitem">Feedback{% if unread_feedback_count %} <span class="nav-badge-count">{{ unread_feedback_count }}</span>{% endif %}</a>
               <a class="nav-sub-item" href="/admin/hidden-poems"    role="menuitem">Hidden</a>
               <a class="nav-sub-item" href="/admin/featured"        role="menuitem">Featured</a>
               <a class="nav-sub-item" href="/admin/users"           role="menuitem">Users</a>
