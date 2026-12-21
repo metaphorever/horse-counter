@@ -3,7 +3,8 @@
  * The horses can leave the poem and wander the page: they walk with the baked
  * walk cycle, steer round the page's boxes, and stop now and then to stand
  * about (horse-idle.js plays its idles on a paused horse, graze included).
- * Poem Formation sends every horse home to its own slot.
+ * Poem Formation sends every horse home to its own slot. Pressing the button of
+ * the mode you're already in skips the walking: a fresh shuffle, or everyone home.
  *
  *   - a chip never leaves its place in the DOM: it moves by CSS transform away
  *     from its home slot, so the page never reflows and DOM order (screen
@@ -24,6 +25,11 @@
  *     control first or the script tag carries data-autoroam="off";
  *   - reduced motion: no roaming and no control; switched on mid-visit, every
  *     horse snaps home;
+ *   - depth: a horse lower on the page is nearer, so it's drawn in front. Each
+ *     horse's z-index is its own y, kept inside the poem body's stacking context
+ *     (.hz-field) so the numbers never compete with the nav menu or the popover;
+ *   - tilt: a walking horse leans to match the slope it's walking, up to tiltMax
+ *     degrees, and levels out before it turns round, stops or gets home;
  *   - each walk sends hz-idle-start / hz-idle-end on the chip, like an idle, so
  *     horse-shimmer.js hides the famous band while a horse walks.
  *
@@ -37,17 +43,19 @@
   var LAYERS = { ff: /-ff$/, hf: /-hf$/, hn: /-hn$/, fn: /-fn$/, tl: /^#hz-tl-/, hd: /^#hz-hd-/ };
   var LEGS = ['ff', 'hf', 'hn', 'fn'];
   // The page's boxes. The popover only counts while it's open (a hidden one measures 0×0).
-  var OBSTACLES = '.site-nav-bar, .poem-view-head, .poem-view-tags, .poem-view-footer, .site-footer-bar, #horse-popover';
+  var OBSTACLES = '.site-nav-bar, .mode-firstrun, .fence, .admin-poem-toolbar, .report-form-wrap, .flash, .poem-view-head, .poem-view-tags, .poem-view-footer, .site-footer-bar, #horse-popover';
+  var TURN = 12;      // px: this near a box's corner counts as round it (tighter, and horses hover at the corner)
+  var GO_PUSH = 0.5;  // the most horses push each other apart on the way home (the pull home is 1.5)
   // Used only when the manifest leaves a knob out. Distances are px at chip size.
   var DEFAULTS = {
-    hurry: 2, walkMin: 4, walkMax: 10, pauseMin: 3, pauseMax: 12, maxWalking: 6,
-    wander: 0.07, hBias: 0.6, edgePush: 1, boxPush: 1.4, horsePush: 0.5, boxPad: 10,
+    hurry: 1, walkMin: 4, walkMax: 10, pauseMin: 3, pauseMax: 12, maxWalking: 6,
+    wander: 0.07, hBias: 0.6, edgePush: 1, boxPush: 1.4, horsePush: 3, boxPad: 10, tiltMax: 15,
     turnDelay: 0.5, releaseWait: 60, homeLimit: 25, parkResume: 3,
     reachX: 50, reachUp: 40, reachDown: 34, range: 48, edgeMargin: 4
   };
 
   var mql = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  var M = null, K = null, IM = null, horses = [], map = null, opts = {};
+  var M = null, K = null, IM = null, horses = [], fields = [], map = null, opts = {};
   var mode = 'formation', live = false, paused = false, force = false;
   var frameTimer = 0, inFrame = false, nextFrameAt = 0, wakeTimer = 0, hiddenAt = 0, faded = 0;
   var ctl = null, ctlBox = null, ctlBoxMade = false, fillEl = null;
@@ -155,29 +163,48 @@
     return {
       chip: chip, svg: svg, L: L, pose: { stance: p[0], head: p[1], tail: p[2] },
       rev0: rev, rev: rev, shineRev: rev,
-      home: null, x: 0, y: 0, ox: 0, oy: 0,
+      home: null, x: 0, y: 0, ox: 0, oy: 0, z: null, tilt: 0, deg: 0,
       state: 'home', next: null, until: 0, f: 0, shown: -1, seq: null, si: 0, waitIdle: false,
-      dx: rev ? 1 : -1, dy: 0, theta: rev ? 0 : Math.PI, flipSince: 0,
-      stopping: false, parkOnStop: false, arriving: 0, goT0: 0
+      dx: rev ? 1 : -1, dy: 0, theta: rev ? 0 : Math.PI, turnedAt: 0,
+      stopping: false, parkOnStop: false, arriving: 0, goT0: 0, goLimit: 0
     };
   }
   function measureHome(h) {
-    var r = docRect(h.chip), w = r.x2 - r.x1, ht = r.y2 - r.y1;
+    // the rect's centre holds while a horse is tilted (it turns about its centre), but its size doesn't
+    var r = docRect(h.chip), w = h.chip.offsetWidth, ht = h.chip.offsetHeight;
     h.home = { x: (r.x1 + r.x2) / 2 - h.ox, y: (r.y1 + r.y2) / 2 - h.oy, w: w, h: ht };
     if (h.state === 'home') { h.x = h.home.x; h.y = h.home.y; }
   }
   function setLayer(h, layer, id) { h.L[layer].setAttribute('href', '#' + id); }
   function place(h) {
     var ox = Math.round(h.x - h.home.x), oy = Math.round(h.y - h.home.y);
-    if (ox === h.ox && oy === h.oy) return;
-    h.ox = ox; h.oy = oy;
-    h.chip.style.transform = ox || oy ? 'translate(' + ox + 'px,' + oy + 'px)' : '';
+    var deg = Math.round(h.tilt * 2) / 2 * (h.rev ? -1 : 1);  // head up = positive tilt, whichever way it faces
+    if (mode === 'roam' || h.z !== null) setDepth(h);
+    if (ox === h.ox && oy === h.oy && deg === h.deg) return;
+    h.ox = ox; h.oy = oy; h.deg = deg;
+    h.chip.style.transform = (ox || oy ? 'translate(' + ox + 'px,' + oy + 'px)' : '') + (deg ? ' rotate(' + deg + 'deg)' : '');
+  }
+  // Lower on the page = nearer = in front. Every horse gets one once any are out
+  // (those still in formation too); ties fall back to DOM order, as in formation.
+  function setDepth(h) {
+    var z = Math.max(1, Math.round(h.y));
+    if (z !== h.z) { h.z = z; h.chip.style.zIndex = z; }
+  }
+  function clearDepth(h) { h.z = null; h.chip.style.zIndex = ''; }
+  // Ease the tilt toward the slope just walked (mx, my: the step it really took, so a
+  // horse sliding along a box stays level). level: about to turn, stop or get home.
+  function lean(h, mx, my, level) {
+    var want = 0;
+    if (!level && K.tiltMax > 0 && (mx || my)) want = clamp(Math.atan2(-my, Math.abs(mx)) * 180 / Math.PI, -K.tiltMax, K.tiltMax);
+    h.tilt += (want - h.tilt) * (h.turning ? 0.5 : 0.25);
+    if (!want && Math.abs(h.tilt) < 0.25) h.tilt = 0;
   }
   function setRev(h, v) {
     if (h.rev === v) return;
     h.rev = v;
     h.chip.classList.toggle('rev', v);
   }
+  function facing(h) { return h.rev ? 1 : -1; }
   function visible(h) {
     var sy = window.pageYOffset, sx = window.pageXOffset;
     return h.y + h.home.h / 2 + K.reachDown > sy && h.y - h.home.h / 2 - K.reachUp < sy + window.innerHeight &&
@@ -251,27 +278,54 @@
       h.theta = fwd + rand(-0.45, 0.45);
       h.dx = Math.cos(h.theta); h.dy = Math.sin(h.theta);
     } else {
-      h.goT0 = now();
+      setOffHome(h);
+      var T = homeTarget(h), tl = Math.hypot(T.x - h.x, T.y - h.y) || 1;
+      h.dx = (T.x - h.x) / tl; h.dy = (T.y - h.y) / tl;
     }
+    if (Math.abs(h.dx) > 0.2) setRev(h, h.dx > 0);  // turn with the first step, not after it
+    h.turnedAt = now();
     showFrame(h);
+  }
+  // homeLimit is spare time on top of the walk itself, so a long page isn't mistaken for being stuck.
+  function setOffHome(h) {
+    h.goT0 = now();
+    h.goLimit = (K.homeLimit + 1.5 * Math.hypot(h.home.x - h.x, h.home.y - h.y) / (M.walk.step * M.walk.fps * K.hurry)) * 1000;
   }
   // Stop in a pool pose (stopTo's stance for walk stops; nearest for snaps).
   function stopAt(h, stance) {
     standIn(h, stance, M.ladderTo || 'relaxed', (M.tails && M.tails.rest) || 'hang');
-    // the famous band was mirrored for the facing at page load: a fresh one follows the new facing
-    if (h.rev !== h.shineRev) {
-      var shine = h.chip.querySelector('.hz-shine');
-      if (shine) shine.parentNode.removeChild(shine);
-      h.shineRev = h.rev;
-    }
+    dropShine(h);
     emit(h, 'hz-idle-end', { kind: 'walk', pose: h.pose });
     if (window.hzIdle && window.hzIdle.resume) window.hzIdle.resume(h.chip);
+  }
+  // The famous band is mirrored for the facing it was built with. When that has changed,
+  // remove it: horse-shimmer.js builds a fresh one on the next hz-idle-end.
+  function dropShine(h) {
+    if (h.rev === h.shineRev) return false;
+    var shine = h.chip.querySelector('.hz-shine');
+    if (shine) shine.parentNode.removeChild(shine);
+    h.shineRev = h.rev;
+    return !!shine;
+  }
+  // Whatever it's doing, stand it still and level in a pool pose, facing rev. For jumps.
+  function settle(h, rev) {
+    var st = h.shown >= 0 ? nearestStance(h) : h.pose.stance;
+    // a horse showing walk or head-ladder frames needs a pool pose; one standing keeps its own
+    var frames = (h.state === 'start' && !h.waitIdle) || h.state === 'walk' || h.state === 'go' || h.state === 'fade';
+    h.chip.style.opacity = ''; h.chip.style.transition = '';
+    h.tilt = 0; h.turning = h.stopping = h.parkOnStop = h.prio = h.waitIdle = false; h.arriving = 0;
+    setRev(h, rev);
+    if (frames) stopAt(h, st);
+    else {
+      if (dropShine(h)) emit(h, 'hz-idle-end', { kind: 'walk', pose: h.pose });
+      if (h.state === 'start' && window.hzIdle && window.hzIdle.resume) window.hzIdle.resume(h.chip);
+    }
   }
   function nearestStance(h) {
     return (M.nearest && M.nearest[h.f]) || h.pose.stance;
   }
   function arriveHome(h, stance) {
-    h.x = h.home.x; h.y = h.home.y;
+    h.x = h.home.x; h.y = h.home.y; h.tilt = 0; h.turning = false;
     place(h);
     h.chip.classList.remove('hz-roaming');
     setRev(h, h.rev0);
@@ -309,30 +363,44 @@
   }
   // Going home: the slot, or, if a box is in the way, the corner of that box that
   // makes the shortest trip home. Walking to the corner slides the horse along
-  // the box's edge; once round it, the slot is in sight. Every box is a rectangle,
-  // so this always gets round; no route planner needed.
+  // the box's edge; once round it, the slot is in sight. Boxes too close together to
+  // walk between count as one, so every obstacle is a rectangle with a way round it;
+  // no route planner needed.
   function homeTarget(h) {
-    var R = map.rects(), ex = h.home.w / 2 + K.boxPad / 2, ey = h.home.h / 2 + K.boxPad / 2, best = null, tmin = 2, i, r;
-    var inflated = [];
+    var R = map.rects(), ex = h.home.w / 2 + K.boxPad / 2, ey = h.home.h / 2 + K.boxPad / 2, best = null, tmin = 2, i, j, r;
+    var inflated = [], A = map.arena(), hw = h.home.w / 2 + K.reachX + K.edgeMargin;
     for (i = 0; i < R.length; i++) {
       r = { x1: R[i].x1 - ex, x2: R[i].x2 + ex, y1: R[i].y1 - ey, y2: R[i].y2 + ey };
+      for (j = 0; j < inflated.length; j++) {
+        var q = inflated[j];
+        if (!overlaps(r, q)) continue;
+        r = { x1: Math.min(r.x1, q.x1), x2: Math.max(r.x2, q.x2), y1: Math.min(r.y1, q.y1), y2: Math.max(r.y2, q.y2) };
+        inflated.splice(j, 1); j = -1;  // it grew: check the rest again
+      }
       inflated.push(r);
+    }
+    for (i = 0; i < inflated.length; i++) {
+      r = inflated[i];
       if (inside(h.x, h.y, r) || inside(h.home.x, h.home.y, r)) continue;
       var t = segHit(h.x, h.y, h.home.x, h.home.y, r);
       if (t >= 0 && t < tmin) { tmin = t; best = r; }
     }
     if (!best) return { x: h.home.x, y: h.home.y };
-    var m = 6, cs = [[best.x1 - m, best.y1 - m], [best.x2 + m, best.y1 - m], [best.x1 - m, best.y2 + m], [best.x2 + m, best.y2 + m]];
-    var pick = null, cost = Infinity, step = M.walk.step * K.hurry * 1.5;
-    for (i = 0; i < cs.length; i++) {
-      var cx = cs[i][0], cy = cs[i][1];
-      if (Math.hypot(cx - h.x, cy - h.y) < step) continue;           // at this corner already: look past it
-      if (segHit(h.x, h.y, cx, cy, best) >= 0) continue;              // hidden behind the box
-      var blocked = false;
-      for (var j = 0; j < inflated.length; j++) if (inflated[j] !== best && inside(cx, cy, inflated[j])) { blocked = true; break; }
-      if (blocked) continue;
-      var c = Math.hypot(cx - h.x, cy - h.y) + Math.hypot(h.home.x - cx, h.home.y - cy);
-      if (c < cost) { cost = c; pick = { x: cx, y: cy }; }
+    // the corners in order round the box, each with the length of the walk home from it
+    var m = TURN + 2, pick = null, cost = Infinity, close = Math.max(TURN, M.walk.step * K.hurry * 1.5);
+    var cs = [[best.x1 - m, best.y1 - m], [best.x2 + m, best.y1 - m], [best.x2 + m, best.y2 + m], [best.x1 - m, best.y2 + m]].map(function (c) {
+      var ok = c[0] >= A.x1 + hw && c[0] <= A.x2 - hw;                // far enough from the page's edge to walk to
+      for (j = 0; j < inflated.length && ok; j++) if (inflated[j] !== best && inside(c[0], c[1], inflated[j])) ok = false;
+      return { x: c[0], y: c[1], ok: ok, home: ok && segHit(c[0], c[1], h.home.x, h.home.y, best) < 0 ? Math.hypot(h.home.x - c[0], h.home.y - c[1]) : Infinity };
+    });
+    for (i = 0; i < 8; i++) {  // a corner that can't see the slot goes by way of the next one round
+      var a = cs[i % 4], n1 = cs[(i + 1) % 4], n3 = cs[(i + 3) % 4];
+      if (a.ok) a.home = Math.min(a.home, n1.home + Math.hypot(a.x - n1.x, a.y - n1.y), n3.home + Math.hypot(a.x - n3.x, a.y - n3.y));
+    }
+    for (i = 0; i < 4; i++) {
+      var d = Math.hypot(cs[i].x - h.x, cs[i].y - h.y);
+      if (!cs[i].ok || d < close || segHit(h.x, h.y, cs[i].x, cs[i].y, best) >= 0) continue;  // at it already, or it's hidden behind the box
+      if (d + cs[i].home < cost) { cost = d + cs[i].home; pick = cs[i]; }
     }
     return pick || { x: h.home.x, y: h.home.y };
   }
@@ -341,18 +409,18 @@
     var distHome = Math.hypot(h.home.x - h.x, h.home.y - h.y);
     var near = going ? clamp(distHome / (rg * 2), 0, 1) : 1;  // the slot itself is fine ground: ease off near it
     // the arena's edges
-    var m = K.edgeMargin, e;
-    if ((e = fp.x1 - (A.x1 + m)) < rg) fx += K.edgePush * sq((rg - e) / rg);
-    if ((e = (A.x2 - m) - fp.x2) < rg) fx -= K.edgePush * sq((rg - e) / rg);
-    if ((e = fp.y1 - (A.y1 + m)) < rg) fy += K.edgePush * sq((rg - e) / rg);
-    if ((e = (A.y2 - m) - fp.y2) < rg) fy -= K.edgePush * sq((rg - e) / rg);
+    var m = K.edgeMargin, ep = K.edgePush * near, e;
+    if ((e = fp.x1 - (A.x1 + m)) < rg) fx += ep * sq((rg - e) / rg);
+    if ((e = (A.x2 - m) - fp.x2) < rg) fx -= ep * sq((rg - e) / rg);
+    if ((e = fp.y1 - (A.y1 + m)) < rg) fy += ep * sq((rg - e) / rg);
+    if ((e = (A.y2 - m) - fp.y2) < rg) fy -= ep * sq((rg - e) / rg);
     // boxes
     for (i = 0; i < R.length; i++) {
       var b = { x1: R[i].x1 - K.boxPad, x2: R[i].x2 + K.boxPad, y1: R[i].y1 - K.boxPad, y2: R[i].y2 + K.boxPad };
       var gx = fp.x1 > b.x2 ? fp.x1 - b.x2 : (fp.x2 < b.x1 ? fp.x2 - b.x1 : 0);
       var gy = fp.y1 > b.y2 ? fp.y1 - b.y2 : (fp.y2 < b.y1 ? fp.y2 - b.y1 : 0);
       d = Math.hypot(gx, gy);
-      var push = K.boxPush * near * (going ? 0.6 : 1);
+      var push = K.boxPush * near * (going ? 0.4 : 1);
       if (d === 0) {  // already in its padding: out the short way
         var ox = Math.min(fp.x2 - b.x1, b.x2 - fp.x1), oy = Math.min(fp.y2 - b.y1, b.y2 - fp.y1);
         if (ox < oy) fx += (h.x < (b.x1 + b.x2) / 2 ? -1 : 1) * push * 1.5;
@@ -363,7 +431,9 @@
       }
     }
     // other horses (not those standing in formation)
-    if (K.horsePush > 0) {
+    // Going home, only a nudge: at full strength it beats the pull home and a crowd jams.
+    var hp = going ? Math.min(K.horsePush, GO_PUSH) : K.horsePush;
+    if (hp > 0) {
       var me = boxOf(h, h.x, h.y, 0), hr = 24;
       for (i = 0; i < horses.length; i++) {
         var o = horses[i];
@@ -373,7 +443,7 @@
         var hy = me.y1 > ob.y2 ? me.y1 - ob.y2 : (me.y2 < ob.y1 ? me.y2 - ob.y1 : 0);
         d = Math.hypot(hx, hy);
         if (d >= hr) continue;
-        var w = K.horsePush * near * (1 - d / hr);
+        var w = hp * near * (1 - d / hr);
         if (d === 0) { var cx = h.x - o.x, cy = h.y - o.y, cl = Math.hypot(cx, cy) || 1; fx += cx / cl * w; fy += cy / cl * w; }
         else { fx += hx / d * w; fy += hy / d * w; }
       }
@@ -397,10 +467,14 @@
     if (!going) h.theta = wrapPi(h.theta + wrapPi(Math.atan2(h.dy, h.dx) - h.theta) * 0.15);
   }
   // Take a step, without walking into a box (slide along it instead) or off the arena.
+  // It never moves against its facing: until it has turned, only up or down.
   function stepTo(h, len) {
-    var nx = h.x + h.dx * len, ny = h.y + h.dy * len, A = map.arena(), R = map.rects();
+    var nx = h.x + (h.dx * facing(h) > 0 ? h.dx * len : 0), ny = h.y + h.dy * len, A = map.arena(), R = map.rects();
     var hw = h.home.w / 2 + K.reachX + K.edgeMargin;
     var lo = A.x1 + hw, hi = A.x2 - hw, top = A.y1 + h.home.h / 2 + K.reachUp + K.edgeMargin, bot = A.y2 - h.home.h / 2 - K.reachDown - K.edgeMargin;
+    if (h.state === 'go') {  // a long line's end slots can sit past these edges: let it reach its own
+      lo = Math.min(lo, h.home.x); hi = Math.max(hi, h.home.x); top = Math.min(top, h.home.y); bot = Math.max(bot, h.home.y);
+    }
     // never further out of the arena than it already is
     if (nx < lo) nx = Math.max(nx, Math.min(h.x, lo));
     if (nx > hi) nx = Math.min(nx, Math.max(h.x, hi));
@@ -424,11 +498,14 @@
       return;
     }
     h.f = (h.f + 1) % N;
-    var going = h.state === 'go';
+    var going = h.state === 'go', px = h.x, py = h.y;
     if (going && !h.arriving) {
       var dist = Math.hypot(h.home.x - h.x, h.home.y - h.y), k = framesToStop(h.f - 1);
-      if (dist <= k * M.walk.step * K.hurry + 0.5) h.arriving = k;
-      else if (t - h.goT0 > K.homeLimit * 1000) { fadeHome(h); return; }
+      if (dist <= k * M.walk.step * K.hurry + 0.5) {
+        h.arriving = k;
+        if (Math.abs(h.home.x - h.x) > 2) setRev(h, h.home.x > h.x);
+      }
+      else if (t - h.goT0 > h.goLimit) { fadeHome(h); return; }
     }
     if (h.arriving) {  // the last few frames: straight to the slot, landing on a stopTo frame
       var r = h.arriving--, ax = h.home.x - h.x, ay = h.home.y - h.y;
@@ -438,20 +515,20 @@
       steer(h, going);
       stepTo(h, M.walk.step * (going ? K.hurry : 1));
     }
+    // turn to face the way it's heading: level out (a few frames), then flip. Not again
+    // within turnDelay, so a near-vertical heading doesn't make it flicker.
+    h.turning = !h.arriving && h.dx * facing(h) < (h.x === px && h.y === py ? 0 : -0.2) && t - h.turnedAt >= K.turnDelay * 1000;
+    var closing = going && Math.hypot(h.home.x - h.x, h.home.y - h.y) < M.walk.step * K.hurry * 12;
+    lean(h, h.x - px, h.y - py, h.turning || h.arriving || closing || (h.state === 'walk' && (h.stopping || t >= h.until - 400)));
+    if (h.turning && Math.abs(h.tilt) < 3) { setRev(h, !h.rev); h.turnedAt = t; h.turning = false; }
     place(h);
-    // face the way it walks, once the sideways direction has held for turnDelay
-    var want = h.dx < -0.2 ? false : h.dx > 0.2 ? true : h.rev;
-    if (h.arriving) want = h.rev;
-    if (want !== h.rev) {
-      if (!h.flipSince) h.flipSince = t;
-      else if (t - h.flipSince >= K.turnDelay * 1000) { setRev(h, want); h.flipSince = 0; }
-    } else h.flipSince = 0;
     // off-screen horses keep moving, but their legs wait until they're back in view
     if (visible(h)) showFrame(h);
     if (h.state === 'walk' && (h.stopping || t >= h.until)) {
       h.stopping = true;
       var st = stopTo(h.f);
-      if (st) {
+      if (st && Math.abs(h.tilt) < 4) {  // nearly level: the last few degrees go with the frame swap
+        h.tilt = 0; h.turning = false; place(h);
         stopAt(h, st);
         if (h.parkOnStop) { h.state = 'park'; h.prio = true; h.until = popoverOpen() ? Infinity : t + K.parkResume * 1000; }
         else { h.state = 'pause'; h.until = t + rand(K.pauseMin, Math.max(K.pauseMin, K.pauseMax)) * 1000; }
@@ -532,14 +609,18 @@
   }
 
   // ── Modes ────────────────────────────────────────────────────────────────────
+  // Asking for the mode it's already in skips the walking: Roam Free again scatters
+  // the horses at random, Poem Formation again puts everyone home at once.
   function release() {
-    if (!live || mode === 'roam') return;
+    if (!live) return;
+    if (mode === 'roam') { scatter(); return; }
     mode = 'roam';
     markControl();
     if (cd.started && !cd.done) endCountdown();  // they're out: nothing left to count down to
     var t = now();
     for (var i = 0; i < horses.length; i++) {
       var h = horses[i];
+      setDepth(h);
       if (h.state === 'home') { h.state = 'pause'; h.until = t + rand(0.2, 3) * 1000; }
       else if (h.state === 'go') { h.state = 'walk'; h.arriving = 0; h.until = t + rand(K.walkMin, Math.max(K.walkMin, K.walkMax)) * 1000; }
       else if (h.state === 'start') h.next = 'walk';
@@ -547,7 +628,8 @@
     wake();
   }
   function formation() {
-    if (!live || mode === 'formation') return;
+    if (!live) return;
+    if (mode === 'formation') { snapHome(); return; }
     mode = 'formation';
     markControl();
     clearTimeout(wakeTimer); wakeTimer = 0;
@@ -558,25 +640,51 @@
           h.state = 'home'; h.x = h.home.x; h.y = h.home.y; place(h); h.chip.classList.remove('hz-roaming'); setRev(h, h.rev0); continue;
         }
         begin(h, 'go');
-      } else if (h.state === 'walk') { h.state = 'go'; h.stopping = false; h.parkOnStop = false; h.goT0 = now(); }
+      } else if (h.state === 'walk') { h.state = 'go'; h.stopping = false; h.parkOnStop = false; setOffHome(h); }
       else if (h.state === 'start') h.next = 'go';
     }
     runFrames();
   }
-  // Reduced motion switched on, or stop(): every horse home at once, no walking.
+  // Every horse to a random spot: clear of the boxes, as far from the others as a few tries find.
+  function scatter() {
+    var A = map.arena(), R = map.rects(), t = now(), done = [], i, j;
+    for (i = 0; i < horses.length; i++) {
+      var h = horses[i], best = null, score = -Infinity;
+      var hw = h.home.w / 2 + K.reachX + K.edgeMargin, lo = A.x1 + hw, hi = A.x2 - hw;
+      var top = A.y1 + h.home.h / 2 + K.reachUp + K.edgeMargin, bot = A.y2 - h.home.h / 2 - K.reachDown - K.edgeMargin;
+      var pass = h.home.w + K.reachX + K.edgeMargin + K.boxPad / 2 + TURN + 4;  // the gap it needs beside a box
+      if (hi < lo) lo = hi = (A.x1 + A.x2) / 2;
+      for (var n = 0; n < 40 && score < 20; n++) {
+        var x = rand(lo, hi), y = rand(top, bot), fp = footprint(h, x, y), ok = true, gap = Infinity;
+        for (j = 0; j < R.length && ok; j++) {
+          if (overlaps(fp, R[j])) ok = false;
+          // a box too wide to walk round (phones): stay on the home side of it
+          else if (R[j].x1 - A.x1 < pass && A.x2 - R[j].x2 < pass && (y < R[j].y1) !== (h.home.y < R[j].y1)) ok = false;
+        }
+        if (!ok) continue;
+        for (j = 0; j < done.length; j++) {
+          var o = done[j];
+          gap = Math.min(gap, Math.max(Math.abs(x - o.x) - (h.home.w + o.home.w) / 2 - K.reachX, Math.abs(y - o.y) - K.reachUp - K.reachDown));
+        }
+        if (gap > score) { score = gap; best = { x: x, y: y }; }
+      }
+      settle(h, Math.random() < 0.5);
+      if (best) { h.x = best.x; h.y = best.y; }
+      h.chip.classList.add('hz-roaming');
+      place(h);
+      h.state = 'pause'; h.until = t + rand(0.2, 3) * 1000;
+      done.push(h);
+    }
+    wake();
+  }
+  // Poem Formation pressed again, reduced motion switched on, or stop(): every horse home at once.
   function snapHome() {
     for (var i = 0; i < horses.length; i++) {
       var h = horses[i];
       if (h.state === 'home') continue;
-      var st = h.shown >= 0 ? nearestStance(h) : h.pose.stance;
-      h.chip.style.opacity = ''; h.chip.style.transition = '';
-      // a horse showing walk or head-ladder frames needs a pool pose; one standing keeps its own
-      if ((h.state === 'start' && !h.waitIdle) || h.state === 'walk' || h.state === 'go' || h.state === 'fade') arriveHome(h, st);
-      else {
-        h.x = h.home.x; h.y = h.home.y; place(h);
-        h.chip.classList.remove('hz-roaming'); setRev(h, h.rev0); h.state = 'home';
-        if (window.hzIdle && window.hzIdle.resume) window.hzIdle.resume(h.chip);
-      }
+      settle(h, h.rev0);
+      h.x = h.home.x; h.y = h.home.y; place(h);
+      h.chip.classList.remove('hz-roaming'); h.state = 'home';
     }
   }
 
@@ -619,6 +727,7 @@
       var on = bs[i].getAttribute('data-roam') === mode;
       bs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
       bs[i].classList.toggle('hz-roam-current', on);
+      bs[i].title = !on ? '' : mode === 'roam' ? 'Press again to shuffle the horses' : 'Press again to jump every horse into place';
     }
   }
   function removeControl() {
@@ -724,7 +833,9 @@
   function stop() {
     clearTimeout(frameTimer); clearTimeout(wakeTimer); clearTimeout(cd.timer); frameTimer = wakeTimer = cd.timer = 0;
     if (live) snapHome();
-    for (var i = 0; i < horses.length; i++) { horses[i].chip._hzRoam = null; horses[i].chip.classList.remove('hz-roaming'); }
+    for (var i = 0; i < horses.length; i++) { horses[i].chip._hzRoam = null; horses[i].chip.classList.remove('hz-roaming'); clearDepth(horses[i]); }
+    for (i = 0; i < fields.length; i++) fields[i].classList.remove('hz-field');
+    fields = [];
     if (lastIO) { lastIO.disconnect(); lastIO = null; }
     if (popMO) { popMO.disconnect(); popMO = null; }
     if (map) { map.destroy(); map = null; }
@@ -752,6 +863,8 @@
       if (!h) continue;
       chips[i]._hzRoam = h;
       horses.push(h);
+      var field = chips[i].closest('.poem-view-body');
+      if (field && fields.indexOf(field) < 0) { fields.push(field); field.classList.add('hz-field'); }
     }
     if (!horses.length) return false;
     cd.autoroam = opts.autoroam != null ? !!opts.autoroam : !(SCRIPT && SCRIPT.getAttribute('data-autoroam') === 'off');
@@ -759,7 +872,7 @@
     var arenaEl = typeof opts.arena === 'string' ? document.querySelector(opts.arena) : opts.arena;
     map = ObstacleMap({ arena: arenaEl || null, selector: opts.obstacles });
     for (i = 0; i < horses.length; i++) measureHome(horses[i]);
-    map.onChange(function () { for (var j = 0; j < horses.length; j++) measureHome(horses[j]); });
+    map.onChange(function () { for (var j = 0; j < horses.length; j++) { measureHome(horses[j]); if (horses[j].z !== null) setDepth(horses[j]); } });
     popover = document.getElementById('horse-popover');
     if (popover && 'MutationObserver' in window) {
       popMO = new MutationObserver(onPopoverChange);

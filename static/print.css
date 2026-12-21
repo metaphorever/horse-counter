@@ -33,6 +33,8 @@
   .poem-view-footer,
   .poem-admin-tags,
   .admin-tag-editor,
+  .hz-roam-ctl,
+  .hz-roam-box,
   #horse-popover { display: none !important; }
 
   /* ── Layout ───────────────────────────────────────────────────────────────
@@ -181,7 +183,8 @@
     letter-spacing: inherit !important;
     line-height: inherit !important;
     box-shadow: none !important;
-    transform: none !important;
+    transform: none !important;   /* also puts roaming horses back in the poem (2.5.3) */
+    opacity: 1 !important;
     animation: none !important;
     text-decoration: underline !important;
     text-decoration-color: #c0ad90 !important;

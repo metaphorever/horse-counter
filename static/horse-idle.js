@@ -32,7 +32,7 @@
   var LEGS = ['ff', 'hf', 'hn', 'fn'];
   // Used only when the manifest leaves a knob out.
   var DEFAULTS = {
-    fps: 12, gapMin: 8, gapMax: 25, maxMoving: 3, weights: { tail: 5, graze: 2, shift: 3 },
+    fps: 12, gapMin: 6.5, gapMax: 20, maxMoving: 4, weights: { tail: 5, graze: 2, shift: 3 },
     tailHold: 2, swishMax: 3, nibbles: 3, grazeLinger: 6, stepPause: 3
   };
 
