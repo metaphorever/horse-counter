@@ -11,7 +11,16 @@
 <meta property="og:url" content="{{ permalink_url }}">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="poet.horse">
+{% if has_card %}
+<meta property="og:image" content="{{ permalink_url }}/preview.jpg?v={{ poem.card_version }}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ og_description }}">
+<meta name="twitter:card" content="summary_large_image">
+{% else %}
 <meta name="twitter:card" content="summary">
+{% endif %}
 {% if poem.published_at %}<meta property="article:published_time" content="{{ published_iso }}">{% endif %}
 {% endblock %}
 
@@ -153,6 +162,11 @@
       <form method="post" action="/admin/poem/{{ poem.short_code }}/hide" style="display:inline">
         <button class="btn-sec admin-poem-toolbar-btn" type="submit">Hide</button>
       </form>
+      {% if poem.status == 'published' %}
+      <form method="post" action="/admin/poem/{{ poem.short_code }}/rebuild-card" style="display:inline">
+        <button class="btn-sec admin-poem-toolbar-btn" type="submit">{{ 'Remake image' if has_card else 'Make image' }}</button>
+      </form>
+      {% endif %}
     {% endif %}
     <form method="post" action="/admin/poem/{{ poem.short_code }}/delete" style="display:inline"
           onsubmit="return confirm('Permanently delete this poem? This cannot be undone.')">
@@ -174,6 +188,7 @@
       <button class="poem-export-btn" id="export-copy-text" type="button">Copy text</button>
       <button class="poem-export-btn" id="export-copy-html" type="button">Copy HTML</button>
       <button class="poem-export-btn" id="export-dl-txt"   type="button">&#x2193; .txt</button>
+      {% if has_card %}<a class="poem-export-btn" href="{{ url_for('poem_card_download', short_code=poem.short_code) }}" download rel="nofollow" title="Download this poem as a picture">&#x2193; Image</a>{% endif %}
     </span>
     <span class="poem-action-btns">
       {% if current_user %}

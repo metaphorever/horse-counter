@@ -39,6 +39,13 @@
     {% if not tumblr_connected and not bluesky_connected %}<br>Connect at least one platform to dispatch.{% endif %}
   </div>
 
+  {% if cards_to_make %}
+  <form class="msg err" method="post" action="/admin/cards/rebuild">
+    {{ cards_to_make }} published poem{{ ' needs' if cards_to_make == 1 else 's need' }} an image card.
+    <button class="btn-sec" type="submit">Make {{ 'it' if cards_to_make == 1 else 'them' }} now</button>
+  </form>
+  {% endif %}
+
   {% if not items %}
   <div class="msg ok">Queue empty — nothing pending!</div>
   {% endif %}

@@ -82,9 +82,18 @@ backfill → 4) Bluesky images → live test.
 - A single line too long for the card loses horses from its end.
 - `poems.card_height` is stored beside `card_version`, for Bluesky's aspect ratio in step 4.
 - One browser serves a whole backfill run; the lock is per card, so a publish isn't stuck behind it.
-- Step 3's publish hook must pass `--` before the short code: some codes start with a dash.
 - **Check on the VPS:** whether it has emoji and Chinese/Japanese fonts. Titles use them, and
   without fonts they come out as empty boxes.
+
+**Step 3 as built (2026-12-27)** — `image_card.start_render()` starts the command from the three publish
+paths. Where it differs from the text below:
+- Bulk rebuild runs in the background too, so the admin button does every missing card at once instead
+  of ten per click. It is on Admin → Cross-post, and shows only when cards are missing.
+- A card also counts as missing when its files are gone, not only when its version is old.
+- Routes: `/p/<code>/preview.jpg` and `/p/<code>/download`. No public route for the Bluesky image; step 4
+  reads the file from disk.
+- The preview is sent uncached, or Cloudflare would keep showing it after a poem is hidden.
+- Poems published together wait their turn before opening a browser.
 
 ---
 

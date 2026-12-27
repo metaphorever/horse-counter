@@ -79,6 +79,17 @@ libs are installed via an explicit `apt install` of the t64-named packages
 smoke test. If that prints OK, the deps are sufficient regardless of what
 `install-deps` says.
 
+**Image cards (Phase 2.7).** Publishing a poem starts `tools.render_cards` in the
+background. Pictures live in `data/cards/` and can always be rebuilt: use the button on
+Admin → Cross-post when it says poems need a card, or on the VPS:
+```bash
+cd /data/home/metaphorever/horse-counter
+/home/metaphorever/.venv/bin/python -m tools.render_cards --dry-run   # count
+/home/metaphorever/.venv/bin/python -m tools.render_cards             # make them
+```
+Its messages (`[cards] ...`) go to the site's log when the site starts it. Restarting the
+site stops a run in progress; start it again and it carries on.
+
 ```bash
 systemctl --user [start|stop|restart|status] poet-horse.service
 ```

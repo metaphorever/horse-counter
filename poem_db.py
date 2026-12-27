@@ -355,16 +355,14 @@ def list_hidden_poems(limit: int = 200) -> List[Dict]:
     return [dict(r) for r in rows]
 
 
-def list_stale_card_codes(version: int, limit: Optional[int] = None) -> List[str]:
-    """Short codes of published poems whose image card is missing or older than `version`, newest first."""
+def list_card_versions() -> List[Dict]:
+    """short_code + card_version of every published poem, newest first (see image_card.needs_card)."""
     with get_db() as conn:
         rows = conn.execute(
-            """SELECT short_code FROM poems
-                WHERE status = 'published' AND (card_version IS NULL OR card_version < ?)
-                ORDER BY published_at DESC LIMIT ?""",
-            (version, -1 if limit is None else limit),
+            """SELECT short_code, card_version FROM poems
+                WHERE status = 'published' ORDER BY published_at DESC"""
         ).fetchall()
-    return [r['short_code'] for r in rows]
+    return [dict(r) for r in rows]
 
 
 def set_card_rendered(poem_id: int, version: int, height: int) -> bool:

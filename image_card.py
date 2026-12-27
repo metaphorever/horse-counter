@@ -14,8 +14,10 @@ render can't get stuck waiting on the site it is running beside.
 
 import mimetypes
 import os
+import subprocess
+import sys
 from contextlib import contextmanager
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from jinja2 import Environment, FileSystemLoader
 
@@ -60,6 +62,37 @@ def delete_card_files(short_code: str) -> None:
             pass
 
 
+def card_file(poem: Dict, kind: str) -> Optional[str]:
+    """Path of a finished picture ('jpg', 'png' or 'og'), or None. Published poems only."""
+    if poem.get('status') != 'published' or not poem.get('card_version'):
+        return None
+    path = card_paths(poem['short_code'])[kind]
+    return path if os.path.isfile(path) else None
+
+
+def needs_card(poem: Dict) -> bool:
+    """True if the card was never made, is out of date, or its files are gone."""
+    return ((poem['card_version'] or 0) < CARD_ART_VERSION
+            or not all(os.path.isfile(p) for p in card_paths(poem['short_code']).values()))
+
+
+def start_render(short_code: Optional[str] = None) -> bool:
+    """
+    Start tools.render_cards in the background and return at once: one poem, or every missing
+    or outdated card. Never raises, because a missing card must not stop a poem publishing.
+    Whatever doesn't get made here is picked up by the next run without a short code.
+    """
+    cmd = [sys.executable, '-m', 'tools.render_cards']
+    if short_code:
+        cmd += ['--', short_code]    # -- because a short code can start with a dash
+    try:
+        subprocess.Popen(cmd, cwd=BASE_DIR, stdin=subprocess.DEVNULL)    # output goes to the site's log
+        return True
+    except OSError as e:
+        print(f'[cards] could not start a render: {e}', file=sys.stderr)
+        return False
+
+
 def _trim_blank_lines(lines: List[list]) -> List[list]:
     """Blank lines at either end of a poem leave big gaps on a card."""
     full = [i for i, line in enumerate(lines) if line]
@@ -101,11 +134,12 @@ def card_browser():
 
 
 @contextmanager
-def _one_at_a_time():
-    """Two poems published together take turns, instead of rendering at once on a small server."""
+def one_at_a_time():
+    """Poems published together take turns, instead of rendering at once on a small server."""
     if fcntl is None:
         yield
         return
+    os.makedirs(CARDS_DIR, exist_ok=True)
     with open(os.path.join(CARDS_DIR, '.lock'), 'w') as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         yield
@@ -115,35 +149,35 @@ def render_card(browser, poem: Dict) -> Dict:
     """
     Make all three pictures of `poem`. Returns the size in pixels of the .jpg/.png, plus how
     each layout was fitted. Raises if anything went wrong, leaving any earlier card in place.
+    Call it inside one_at_a_time().
     """
     os.makedirs(CARDS_DIR, exist_ok=True)
     paths = card_paths(poem['short_code'])
     html = card_html(poem)
-    with _one_at_a_time():
-        page = browser.new_page(viewport={'width': CARD_WIDTH, 'height': CARD_MIN_HEIGHT},
-                                device_scale_factor=2)
-        try:
-            page.set_default_timeout(_TIMEOUT_MS)
-            page.route('**/*', lambda route: _serve(route, html))
-            page.goto(_ORIGIN + '/', wait_until='load')
+    page = browser.new_page(viewport={'width': CARD_WIDTH, 'height': CARD_MIN_HEIGHT},
+                            device_scale_factor=2)
+    try:
+        page.set_default_timeout(_TIMEOUT_MS)
+        page.route('**/*', lambda route: _serve(route, html))
+        page.goto(_ORIGIN + '/', wait_until='load')
 
-            fit = _lay_out(page, CARD_WIDTH, CARD_MIN_HEIGHT, CARD_MAX_HEIGHT, CARD_ZOOM)
-            shots = {
-                'jpg': page.screenshot(type='jpeg', quality=JPEG_QUALITY),
-                'png': page.screenshot(type='png'),
-            }
-            page.evaluate("document.body.classList.add('card-og')")
-            og_fit = _lay_out(page, OG_SIZE[0], OG_SIZE[1], OG_SIZE[1], OG_ZOOM)
-            shots['og'] = page.screenshot(type='jpeg', quality=JPEG_QUALITY, scale='css')
-        finally:
-            page.close()
+        fit = _lay_out(page, CARD_WIDTH, CARD_MIN_HEIGHT, CARD_MAX_HEIGHT, CARD_ZOOM)
+        shots = {
+            'jpg': page.screenshot(type='jpeg', quality=JPEG_QUALITY),
+            'png': page.screenshot(type='png'),
+        }
+        page.evaluate("document.body.classList.add('card-og')")
+        og_fit = _lay_out(page, OG_SIZE[0], OG_SIZE[1], OG_SIZE[1], OG_ZOOM)
+        shots['og'] = page.screenshot(type='jpeg', quality=JPEG_QUALITY, scale='css')
+    finally:
+        page.close()
 
-        # Write beside, then swap in, so nobody is ever served half a picture.
-        for kind, data in shots.items():
-            tmp = f'{paths[kind]}.{os.getpid()}.tmp'
-            with open(tmp, 'wb') as f:
-                f.write(data)
-            os.replace(tmp, paths[kind])
+    # Write beside, then swap in, so nobody is ever served half a picture.
+    for kind, data in shots.items():
+        tmp = f'{paths[kind]}.{os.getpid()}.tmp'
+        with open(tmp, 'wb') as f:
+            f.write(data)
+        os.replace(tmp, paths[kind])
     return {'width': CARD_WIDTH * 2, 'height': fit['height'] * 2, 'card': fit, 'og': og_fit}
 
 

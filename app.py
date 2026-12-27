@@ -9,6 +9,8 @@ Public routes (no login required):
   GET  /poetry         poetry editor
   POST /poetry/search  horse name search
   GET  /p/<short_code> poem permalink (stub)
+  GET  /p/<short_code>/preview.jpg  link-preview picture (og:image)
+  GET  /p/<short_code>/download     the poem as a PNG
   GET  /sign-in        Clerk sign-in page
   GET  /sign-out       clear session
   POST /auth/clerk/verify  exchange Clerk JWT for Flask session
@@ -39,7 +41,7 @@ from datetime import datetime, timezone
 from flask import (
     Flask, g, request, redirect, session, url_for,
     render_template, flash, jsonify, make_response, get_template_attribute,
-    send_from_directory, abort,
+    send_from_directory, send_file, abort,
 )
 from werkzeug.security import safe_join
 from functools import wraps
@@ -77,6 +79,7 @@ from matcher import (
     horse_appearance,
 )
 from horse_pose import assign_pose
+from image_card import card_file, delete_card_files, needs_card, start_render
 from post_builder import extract_post
 from famous import FamousHorses
 from db.conn import init_db, get_db
@@ -95,6 +98,7 @@ from poem_db import (
     get_published_poems_by_user,
     get_user_submitted_poems,
     list_hidden_poems,
+    list_card_versions,
 )
 from db.tags import (
     list_categories_with_tags,
@@ -1884,6 +1888,7 @@ def submit_poem_public():
         if tag_ids:
             apply_tags_to_poem(poem['id'], tag_ids, applied_by=author_user_id, status='approved')
         enqueue_crosspost(poem['id'])
+        start_render(poem['short_code'])
         _auto_pasture_from_lines(author_user_id, lines)
         return jsonify({
             'ok':         True,
@@ -2516,7 +2521,35 @@ def poem_permalink(short_code):
         published_iso     = published_iso,
         published_human   = published_human,
         poem_saved        = poem_saved,
+        has_card          = card_file(poem, 'og') is not None and card_file(poem, 'png') is not None,
     )
+
+
+# ── Image cards (Phase 2.7) ───────────────────────────────────────────────────
+# Ready-made files: these routes never render. Both 404 unless the poem is published
+# right now, so hiding a poem hides its pictures too.
+
+def _card_or_404(short_code: str, kind: str):
+    poem = get_poem_by_short_code(short_code)
+    path = card_file(poem, kind) if poem else None
+    if not path:
+        abort(404)
+    return poem, path
+
+
+@app.route('/p/<short_code>/preview.jpg')
+def poem_card_preview(short_code):
+    """The picture social sites show when someone shares the poem's link."""
+    _, path = _card_or_404(short_code, 'og')
+    # No max_age: Cloudflare would keep serving a copy after the poem is hidden.
+    return send_file(path, mimetype='image/jpeg')
+
+
+@app.route('/p/<short_code>/download')
+def poem_card_download(short_code):
+    poem, path = _card_or_404(short_code, 'png')
+    name = re.sub(r'[^\w -]', '', poem.get('title') or '').strip() or 'A horse poem'
+    return send_file(path, mimetype='image/png', as_attachment=True, download_name=f'{name} - poet.horse.png')
 
 
 # ── Poem report (Phase 1.14) ──────────────────────────────────────────────────
@@ -2775,6 +2808,7 @@ def admin_poem_publish():
             delta = -1 if tags_edited else 1
             update_trust_score(author_id, delta)
         enqueue_crosspost(poem['id'])
+        start_render(poem['short_code'])
         _auto_pasture_from_lines(author_id, sub['lines'])
         flash(f'Published: /p/{poem["short_code"]}', 'ok')
     else:
@@ -2806,6 +2840,7 @@ def admin_crosspost_queue():
         items=items,
         tumblr_connected=tumblr.authenticated,
         bluesky_connected=bluesky.authenticated,
+        cards_to_make=sum(needs_card(p) for p in list_card_versions()),
     )
 
 
@@ -3165,6 +3200,9 @@ def admin_poem_unhide(short_code):
         flash('Poem not found.', 'err')
         return redirect(url_for('admin_poem_queue'))
     update_poem_status(poem['id'], 'published')
+    # It may have been hidden before cards existed, or while they were being remade.
+    if needs_card(poem):
+        start_render(short_code)
     flash('Poem restored to published.', 'ok')
     return redirect(url_for('poem_permalink', short_code=short_code))
 
@@ -3178,8 +3216,34 @@ def admin_poem_delete(short_code):
         return redirect(url_for('admin_poem_queue'))
     poem_id = poem['id']
     delete_poem(poem_id)
+    delete_card_files(short_code)
     flash('Poem permanently deleted.', 'ok')
     return redirect(url_for('admin_poem_queue'))
+
+
+@app.route('/admin/poem/<short_code>/rebuild-card', methods=['POST'])
+@login_required
+def admin_poem_rebuild_card(short_code):
+    poem = get_poem_by_short_code(short_code)
+    if not poem or poem['status'] != 'published':
+        flash('Only published poems have an image card.', 'err')
+        return redirect(url_for('admin_poem_queue'))
+    if start_render(short_code):
+        flash('Making a new image card. Reload in a few seconds.', 'ok')
+    else:
+        flash("Couldn't start making the card. Check the server log.", 'err')
+    return redirect(url_for('poem_permalink', short_code=short_code))
+
+
+@app.route('/admin/cards/rebuild', methods=['POST'])
+@login_required
+def admin_cards_rebuild():
+    """Make every missing or outdated image card, in the background."""
+    if start_render():
+        flash('Making the image cards. Reload to see how many are left.', 'ok')
+    else:
+        flash("Couldn't start making the cards. Check the server log.", 'err')
+    return redirect(url_for('admin_crosspost_queue'))
 
 
 # ── Horse collection API ──────────────────────────────────────────────────────
