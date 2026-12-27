@@ -79,7 +79,7 @@ from matcher import (
     horse_appearance,
 )
 from horse_pose import assign_pose
-from image_card import card_file, delete_card_files, needs_card, start_render
+from image_card import card_file, delete_card_files, last_error as last_card_error, needs_card, record_error as record_card_error, start_render
 from post_builder import extract_post
 from famous import FamousHorses
 from db.conn import init_db, get_db
@@ -2841,6 +2841,7 @@ def admin_crosspost_queue():
         tumblr_connected=tumblr.authenticated,
         bluesky_connected=bluesky.authenticated,
         cards_to_make=sum(needs_card(p) for p in list_card_versions()),
+        card_error=last_card_error(),
     )
 
 
@@ -3229,9 +3230,9 @@ def admin_poem_rebuild_card(short_code):
         flash('Only published poems have an image card.', 'err')
         return redirect(url_for('admin_poem_queue'))
     if start_render(short_code):
-        flash('Making a new image card. Reload in a few seconds.', 'ok')
+        flash('Making a new image card. Reload in a few seconds. If nothing changes, the Cross-post page shows why.', 'ok')
     else:
-        flash("Couldn't start making the card. Check the server log.", 'err')
+        flash("Couldn't start making the card. The Cross-post page shows why.", 'err')
     return redirect(url_for('poem_permalink', short_code=short_code))
 
 
@@ -3239,10 +3240,11 @@ def admin_poem_rebuild_card(short_code):
 @login_required
 def admin_cards_rebuild():
     """Make every missing or outdated image card, in the background."""
+    record_card_error(None)    # so anything shown after this is from the new run
     if start_render():
-        flash('Making the image cards. Reload to see how many are left.', 'ok')
+        flash('Making the image cards. Reload to see how many are left, or what went wrong.', 'ok')
     else:
-        flash("Couldn't start making the cards. Check the server log.", 'err')
+        flash("Couldn't start making the cards. The reason is below.", 'err')
     return redirect(url_for('admin_crosspost_queue'))
 
 

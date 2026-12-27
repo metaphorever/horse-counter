@@ -22,7 +22,7 @@ import traceback
 from contextlib import contextmanager
 
 from image_card import (
-    CARD_ART_VERSION, card_browser, delete_card_files, needs_card, one_at_a_time, render_card,
+    CARD_ART_VERSION, card_browser, delete_card_files, needs_card, one_at_a_time, record_error, render_card,
 )
 from poem_db import get_poem_by_short_code, list_card_versions, set_card_rendered
 
@@ -43,6 +43,7 @@ def _watchdog(code: str):
 
 def _give_up(code: str) -> None:
     print(f'[cards] {code}: stuck for {HARD_TIMEOUT_SECONDS}s, giving up', file=sys.stderr, flush=True)
+    record_error(f'{code}: stuck for {HARD_TIMEOUT_SECONDS}s')
     os._exit(1)
 
 
@@ -65,6 +66,19 @@ def render_one(browser, code: str, only_if_needed: bool = False) -> bool:
 
 
 def main() -> int:
+    try:
+        return run()
+    except Exception as e:
+        record_error(_short(e))    # e.g. the browser is missing
+        raise
+
+
+def _short(e: Exception) -> str:
+    """The error without Playwright's boxed advice."""
+    return f'{type(e).__name__}: {e}'.split('\n')[0]
+
+
+def run() -> int:
     parser = argparse.ArgumentParser(description='Make image cards for published poems')
     parser.add_argument('short_code', nargs='?', help='make this one card, even if it has one')
     parser.add_argument('--limit', type=int, help='make at most this many')
@@ -86,19 +100,23 @@ def main() -> int:
         # Wait for our turn before opening a browser, so ten poems approved in a row
         # don't open ten at once.
         with one_at_a_time(), _watchdog(args.short_code), card_browser() as browser:
-            render_one(browser, args.short_code)
+            if render_one(browser, args.short_code):
+                record_error(None)
         return 0
 
-    made, failed = 0, []
+    made, failed, error = 0, [], None
     with card_browser() as browser:
         for code in codes:
             try:
                 with one_at_a_time(), _watchdog(code):
                     made += render_one(browser, code, only_if_needed=True)
-            except Exception:
+            except Exception as e:
                 failed.append(code)
+                error = f'{code}: {_short(e)}'
                 print(f'[cards] {code}: failed', file=sys.stderr)
                 traceback.print_exc()
+    if failed or made:
+        record_error(f'{len(failed)} failed. Last: {error}' if failed else None)
     print(f'[cards] done: {made} made, {len(failed)} failed' + (f" ({', '.join(failed)})" if failed else ''))
     return 1 if failed else 0
 
