@@ -2,7 +2,7 @@
 
 **Model:** Opus · **Effort:** high
 **Depends on:** 2.5.2 (idle animations, `horse-idle.js`, the Horse Animations setting), closed 2026-12-18
-**Status:** spec 2026-12-18 (`sessions/2026-12-18-phase-2.5.3-spec.md`). Build step 1 done 2026-12-18 (build notes at the end); next, Clover's design check.
+**Status:** ✅ **CLOSED 2026-12-27 — live (#148, #149) and all six live holds passed** (`sessions/2026-12-27-phase-2.5.3-close.md`). Spec 2026-12-18 (`sessions/2026-12-18-phase-2.5.3-spec.md`). Build step 1 done 2026-12-18; design check passed and app wiring live 2026-12-20 (build notes at the end).
 **Umbrella:** `spec/phase-2.5-horse-animation-overview.md`
 
 ---

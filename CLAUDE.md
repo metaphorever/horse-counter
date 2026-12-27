@@ -250,7 +250,7 @@ Open holds:           [testing holds, overrides, flags — or "none"]
 
 ## Current phase
 
-**PHASE: Live — post-launch, Phase 2 in progress (updated 2026-12-20)**
+**PHASE: Live — post-launch, Phase 2 in progress (updated 2026-12-27)**
 
 DNS cutover complete. poet.horse is the primary home of the project. Phase 1 fully shipped and verified. Phase 2 underway — see ROADMAP.md for current priority picture.
 
@@ -313,12 +313,15 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - Roam Free runs on Fancy permalinks with Horse Animations on; **Roam After Reading** profile setting (account only, on by default).
   - Claude error, caught by testing: real pages' extra boxes trapped horses on the way home; fixed in `homeTarget()`.
   - All 51 feedback issues deleted (spam + Clover's test). The form still publishes contact info to public issues: next fix.
-  - **Next: Clover's live test** (6 holds in the log), close 2.5.3, then the feedback fix · Opus · high.
+  - ~~**Next: Clover's live test**~~ Passed 2026-12-27, below.
 - **2026-12-20: feedback fix built** (`sessions/2026-12-20-feedback-inbox.md`). Side session from the 2.5.3 session, on Clover's 2026-12-19 OK.
   - The form no longer opens GitHub issues. `/admin/feedback` has **Spam**, **Not spam**, **Delete** and **Open GitHub issue** (message text only), and a Spam filter.
   - Spam trap: a hidden `website` field + a 3s minimum fill time (signed `ft` timestamp). Trapped messages are stored under Spam with the reason; the sender sees the normal thank-you.
   - The unread count (spam excluded) also shows on the main nav's Admin menu. New column `feedback.spam_reason` (startup migration).
-  - **Next: Clover's live test** (7 holds in the log) alongside the 2.5.3 holds, then close 2.5.3.
+  - ~~**Next: Clover's live test**~~ Passed 2026-12-27, below.
+- **2026-12-27: Clover's live tests passed. 2.5.3 is CLOSED, which completes Phase 2.5; the feedback fix (#150) is verified too** (`sessions/2026-12-27-phase-2.5.3-close.md`).
+  - Still watching: if spam starts landing in Unread, add Cloudflare Turnstile.
+  - **Next: not chosen yet.** Claude suggests the small fixes in ROADMAP → Bugs, then image-card export (2.7, draft PR #86).
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).
@@ -363,4 +366,4 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
 - Account-action test-account holds — not blocking, test when convenient
 - Editor section label size parity (Poem / Stable labels should be same size) — slot into next small-items session
 
-Phases shipped and verified: 1.4, 1.12, 1.13, 1.13.1, 1.14, 1.15, 1.16, 1.17, 1.19, 1.20, 1.21, 1.23, 1.29, 2.2, 2.3, **2.4 (live + fully verified 2026-06-19, all holds cleared)**, 2.6, **2.5.1 (live + fully verified 2026-11-10)**, **2.5.2 (live + fully verified 2026-12-18)**. Collection pages verified 2026-05-24. All Phase 1 holds cleared 2026-05-25.
+Phases shipped and verified: 1.4, 1.12, 1.13, 1.13.1, 1.14, 1.15, 1.16, 1.17, 1.19, 1.20, 1.21, 1.23, 1.29, 2.2, 2.3, **2.4 (live + fully verified 2026-06-19, all holds cleared)**, 2.6, **2.5.1 (live + fully verified 2026-11-10)**, **2.5.2 (live + fully verified 2026-12-18)**, **2.5.3 (live + fully verified 2026-12-27)**. Collection pages verified 2026-05-24. All Phase 1 holds cleared 2026-05-25.
