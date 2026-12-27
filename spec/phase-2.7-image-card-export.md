@@ -85,6 +85,11 @@ backfill → 4) Bluesky images → live test.
 - **Check on the VPS:** whether it has emoji and Chinese/Japanese fonts. Titles use them, and
   without fonts they come out as empty boxes.
 
+**Title bar (2026-12-27)** — *Clover's idea; Clover picked C of three mockups.* The title sits in a cream
+bar matching the bottom one, not on the grass. Fonts are Noto Serif (Latin, Greek, Cyrillic, Vietnamese)
+and Noto Color Emoji; they replace Playfair Display SC regular. Chinese and Japanese still depend on the server's own
+fonts. It is about half the height of the old heading, so 3 of 75 sampled poems are cut, not 5.
+
 **Step 3 as built (2026-12-27)** — `image_card.start_render()` starts the command from the three publish
 paths. Where it differs from the text below:
 - Bulk rebuild runs in the background too, so the admin button does every missing card at once instead
