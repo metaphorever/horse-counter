@@ -1,0 +1,92 @@
+/* Image cards (Phase 2.7). Loaded after style.css by templates/poem_card.html only,
+   never by the site itself. The horses come from style.css; this is the frame around them. */
+
+/* Self-hosted fonts: a card render blocks every outside request, so Google Fonts can't
+   load. Open Font License, see static/fonts/OFL-*.txt. "-ext" = accented letters. */
+@font-face { font-family: 'Playfair Display'; font-weight: 700; font-display: block;
+  src: url('/static/fonts/playfair-display-700-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Playfair Display'; font-weight: 700; font-display: block;
+  src: url('/static/fonts/playfair-display-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Playfair Display SC'; font-weight: 400; font-display: block;
+  src: url('/static/fonts/playfair-display-sc-400-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Playfair Display SC'; font-weight: 400; font-display: block;
+  src: url('/static/fonts/playfair-display-sc-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Playfair Display SC'; font-weight: 700; font-display: block;
+  src: url('/static/fonts/playfair-display-sc-700-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Playfair Display SC'; font-weight: 700; font-display: block;
+  src: url('/static/fonts/playfair-display-sc-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Courier Prime'; font-weight: 700; font-display: block;
+  src: url('/static/fonts/courier-prime-700-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Courier Prime'; font-weight: 700; font-display: block;
+  src: url('/static/fonts/courier-prime-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ── Sizes. TUNE HERE. Widths and heights are set in image_card.py. ─────────── */
+body.card-page {
+  --title: 46px;  --title-lines: 3;
+  --after: 23px;                 /* "based on ..." */
+  --author: 27px;
+  --head-top: 44px;
+  --side: 45px;                  /* left/right edge of the card to the poem */
+  --poem-top: 6px;  --poem-bottom: 14px;
+  --more: 24px;                  /* "read the rest" */
+  --foot: 21px;  --foot-pad: 14px;  --foot-logo: 44px;
+}
+/* The link-preview picture: wide, short, and usually shown small. */
+body.card-page.card-og {
+  --title: 42px;  --title-lines: 2;
+  --after: 21px;
+  --author: 25px;
+  --head-top: 26px;
+  --poem-top: 6px;  --poem-bottom: 12px;
+  --more: 23px;
+  --foot: 22px;  --foot-pad: 10px;  --foot-logo: 42px;
+}
+
+html, body.card-page { margin: 0; padding: 0; min-height: 0; overflow: hidden; }
+.card {
+  width: 100vw; min-height: var(--card-min-h); max-height: var(--card-max-h);
+  display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
+}
+.card-head { flex: none; padding: var(--head-top) 60px 0; text-align: center; }
+.card .card-head .poem-view-title { display: block; margin: 0 0 8px; font-size: var(--title); line-height: 1.15; }
+.card .poem-view-title-main {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--title-lines);
+  overflow: hidden; overflow-wrap: anywhere; padding-bottom: .12em;  /* room for descenders */
+}
+.card .poem-view-title-after, .card .card-head .poem-view-attribution {
+  display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card .poem-view-title-after { font-size: var(--after); line-height: 1.4; }
+.card .card-head .poem-view-attribution { margin: 0; font-size: var(--author); line-height: 1.35; }
+
+.card-body {
+  flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: center;
+  padding: var(--poem-top) var(--side) var(--poem-bottom);
+}
+/* The padding holds the ears, heads, tails and hooves that stick out past a horse's own box.
+   It scales with the poem, because card-fit.js sets `zoom` on this element. */
+.card-poem { box-sizing: border-box; width: max-content; padding: 14px 20px 10px; }
+.card-poem .poem-line-out { margin: 0; white-space: nowrap; }
+.card-poem.wraps { width: auto; max-width: 100%; }
+.card-poem.wraps .poem-line-out { white-space: normal; }
+
+.card-more {
+  display: none; flex: none; text-align: center; padding: 0 0 16px; color: #fdf8f0;
+  font: italic 700 var(--more)/1.2 'Playfair Display', Georgia, serif; text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+}
+.is-cut .card-more { display: block; }
+
+.card-foot {
+  flex: none; display: flex; justify-content: space-between; align-items: center;
+  padding: var(--foot-pad) 32px; background: #f0ead8; border-top: 5px solid #6b4423;
+}
+.card-foot img { display: block; height: var(--foot-logo); }
+.card-foot span { font: 700 var(--foot) 'Courier Prime', 'Courier New', monospace; color: #4a5e22; }

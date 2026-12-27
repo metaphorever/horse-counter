@@ -1,0 +1,29 @@
+{# Image card for one poem (Phase 2.7). A standalone page, rendered by image_card.py in a
+   headless browser and saved as pictures. Not a route: no visitor ever loads it.
+   The horses come from the same macro as the permalink. #}
+{% from 'macros.html' import render_poem %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ title }}</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/card.css">
+</head>
+<body class="card-page view-fancy view-decorated">
+{% include '_horse_sprite.html' %}
+<div class="card">
+  <div class="card-head">
+    <h1 class="poem-view-title">
+      <span class="poem-view-title-main">{{ title }}</span>
+      {% if poem.inspired_by_text %}<span class="poem-view-title-after">based on <cite>{{ poem.inspired_by_text }}</cite></span>{% endif %}
+    </h1>
+    <p class="poem-view-attribution">{% if poem.author_display_name %}by {{ poem.author_display_name }}{% else %}anonymous{% endif %}</p>
+  </div>
+  <div class="card-body"><div class="card-poem">{{ render_poem(lines, linked=false) }}</div></div>
+  <div class="card-more">[…] read the rest at the link below</div>
+  <div class="card-foot"><img src="/static/poet-horse.svg" alt=""><span>poet.horse/p/{{ poem.short_code }}</span></div>
+</div>
+<script src="/static/card-fit.js"></script>
+</body>
+</html>

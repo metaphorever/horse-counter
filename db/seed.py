@@ -47,6 +47,10 @@ _COLUMN_MIGRATIONS = [
     # Phase 2 — horse/word ratio: horse_count / total word count across all names
     # 1.0 = all single-word names, 0.5 = all two-word names, etc.
     ('poems', 'horse_ratio', "REAL"),
+    # Phase 2.7 — image cards. card_version: image_card.CARD_ART_VERSION when the card was
+    # made (NULL = no card). card_height: its height in pixels (the width never changes).
+    ('poems', 'card_version', "INTEGER"),
+    ('poems', 'card_height',  "INTEGER"),
     # Phase 2.2 — per-platform crosspost result: NULL → posted / failed / skipped.
     # An item leaves the queue once both are in (posted, skipped).
     ('crosspost_queue', 'tumblr_status',  "TEXT"),

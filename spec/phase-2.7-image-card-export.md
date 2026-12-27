@@ -19,7 +19,7 @@ Checked against master at `5215c0b`, with sample cards rendered from real poems
 sample of 75: median 6 lines and 14 horses; 90th percentile 16 lines and 33 horses; longest 71 lines
 and 197 horses.
 
-**1. Layout: scale to fit** — *Claude proposes; awaiting Clover.* The August decision was one horse
+**1. Layout: scale to fit** — *Claude proposed, Clover confirmed 2026-12-27.* The August decision was one horse
 size on every card. On the 75 sampled poems (1000px wide, 1400px cap):
 
 | | Cut short | Any line wrapped |
@@ -34,7 +34,7 @@ the names get hard to read, so past that a long line wraps and a long poem is cu
 the poem fits, then show the "read the rest" note. Also drop blank lines at the start and end of a
 poem: they leave big empty gaps on a card.
 
-**3. Render in a separate process, not in the request** — *Claude proposes.* The original renders
+**3. Render in a separate process, not in the request** — *Claude proposed; in the plan Clover said to build.* The original renders
 inside the publish request. Trusted and open-posting users publish directly, so that would let
 ordinary visitors tie up one of the two gunicorn workers per render, and the file lock would tie up
 the second. Instead, publish starts `python -m tools.render_cards <short_code>` in the background
@@ -72,6 +72,19 @@ every request. Deleting a poem deletes its card files. The preview tag needs a v
 **Build order:** 1) card template, fitting code and `tools.render_cards`, fonts → 2) Clover approves
 cards from real poems → 3) storage, routes, download link, preview tags, publish hook → deploy →
 backfill → 4) Bluesky images → live test.
+
+**Step 1 as built (2026-12-27)** — `image_card.py`, `tools/render_cards.py`, `templates/poem_card.html`,
+`static/card.css`, `static/card-fit.js`, `static/fonts/`. Where it differs from the text above and below:
+- Fonts: three families, not four. The "read the rest" note uses Playfair Display, so IM Fell English isn't needed.
+- The card also shows the "based on" line, as the permalink does.
+- Horses go down to 0.8× on the card and 1× on the link preview, which is usually shown small.
+  About half of link previews (38 of 74 sampled) end in "read the rest".
+- A single line too long for the card loses horses from its end.
+- `poems.card_height` is stored beside `card_version`, for Bluesky's aspect ratio in step 4.
+- One browser serves a whole backfill run; the lock is per card, so a publish isn't stuck behind it.
+- Step 3's publish hook must pass `--` before the short code: some codes start with a dash.
+- **Check on the VPS:** whether it has emoji and Chinese/Japanese fonts. Titles use them, and
+  without fonts they come out as empty boxes.
 
 ---
 
