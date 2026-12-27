@@ -62,6 +62,8 @@
       });
       if (fresh.length && typeof window.__mergeHorseStates === 'function')
         window.__mergeHorseStates(fresh.map(h => h.name));
+      if (fresh.length && typeof window.__shimmer === 'function')
+        window.__shimmer(grid);  // famous newcomers get the sweep too
     } catch(e){
       // silently ignore network errors
     } finally {

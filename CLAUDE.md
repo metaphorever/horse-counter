@@ -321,7 +321,9 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - ~~**Next: Clover's live test**~~ Passed 2026-12-27, below.
 - **2026-12-27: Clover's live tests passed. 2.5.3 is CLOSED, which completes Phase 2.5; the feedback fix (#150) is verified too** (`sessions/2026-12-27-phase-2.5.3-close.md`).
   - Still watching: if spam starts landing in Unread, add Cloudflare Turnstile.
-  - **Next: not chosen yet.** Claude suggests the small fixes in ROADMAP → Bugs, then image-card export (2.7, draft PR #86).
+  - ~~Next: the small fixes in ROADMAP → Bugs~~ done, below.
+- **2026-12-27: three small fixes built** (`sessions/2026-12-27-small-fixes.md`): poem tag links filter Browse, scroll-loaded famous horses shimmer (`window.__shimmer(root)`), and form text on the grass is readable in Fancy and Plain.
+  - **Next: Clover's live test** (3 holds in the log). Next phase not chosen; Claude suggests image-card export (2.7, draft PR #86).
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).

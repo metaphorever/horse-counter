@@ -81,8 +81,14 @@
     } catch (err) { /* never break the page for a flourish */ }
   });
 
-  var chips = document.querySelectorAll('.poem-horse.famous-horse');
-  for (var i = 0; i < chips.length; i++) {
-    try { enhance(chips[i]); } catch (e) { /* never break the page for a flourish */ }
-  }
+  // Skips chips that already have a band, so it's safe to call again after
+  // adding chips (pasture.html does, on scroll). Undefined when this script
+  // bailed out above: check before calling.
+  window.__shimmer = function (root) {
+    var chips = root.querySelectorAll('.poem-horse.famous-horse');
+    for (var i = 0; i < chips.length; i++) {
+      try { enhance(chips[i]); } catch (e) { /* never break the page for a flourish */ }
+    }
+  };
+  window.__shimmer(document);
 })();

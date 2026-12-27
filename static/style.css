@@ -1712,6 +1712,14 @@ body.view-fancy .featured-empty,
 body.view-fancy .featured-browse-link a,
 body.view-fancy .text-page-updated { color: #c8b888; }
 
+/* Feedback, sign-in and choose-a-slug: this text sits straight on the grass in
+   Fancy and Plain, where the default browns can't be read. Reader is paper. */
+body:not(.view-reader) :is(.setup-form label, .setup-form .field-hint, .setup-form .field-error,
+                           .setup-form .slug-prefix, .setup-intro, .sign-in-note, .sign-in-note a) {
+  color: #fdf8f0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+
 /* Browse page fancy mode — dark box treatment */
 body.view-fancy .browse-page h1 {
   color: #fdf8f0;
