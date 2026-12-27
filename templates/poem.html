@@ -64,7 +64,7 @@
       <div class="poem-tag-group{% if cat.behavior == 'content_warning' %} cw{% endif %}">
         <span class="poem-tag-cat">{{ cat.label }}</span>
         <span class="poem-tag-list">
-          {% for tag in cat.tags %}<a class="poem-tag" href="/browse?tag={{ tag.slug }}">{{ tag.label }}</a>{% if not loop.last %} {% endif %}{% endfor %}
+          {% for tag in cat.tags %}<a class="poem-tag" href="/browse?tags={{ tag.slug | urlencode }}">{{ tag.label }}</a>{% if not loop.last %} {% endif %}{% endfor %}
         </span>
       </div>
     {% endfor %}
