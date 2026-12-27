@@ -334,7 +334,9 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - Publishing starts the render in the background. Poem pages get a **↓ Image** download and a link-preview picture once the card exists. Admin: **Remake image** on a poem, and a button on **Cross-post** that makes every missing card.
   - Live (#153), but no cards were made: the server's Python 3.14 venv had a fresh Playwright without its browser.
 - **2026-12-27: card browser fix** (`sessions/2026-12-27-phase-2.7-browser-fix.md`): each deploy installs the browser, and Cross-post shows why cards fail.
-  - **Next: make the existing cards, Clover's live test** (holds in the build step 3 log), then step 4, Bluesky images · Opus · high.
+  - **Live (#154), and Clover's test passed the same day:** all existing cards made; downloads, link previews and hide/unhide confirmed. Still to confirm: a newly published poem gets its card by itself.
+  - Emoji in titles don't fully draw (no emoji font on the server); accepted for now, to be fixed with a **title restyle** (ROADMAP 2.7).
+  - **Next: the title restyle, then step 4, Bluesky images** · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).
