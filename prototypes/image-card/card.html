@@ -1,0 +1,24 @@
+{% from 'macros.html' import render_poem %}<!DOCTYPE html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Playfair+Display:wght@700&family=Smokum&family=Abril+Fatface&family=IM+Fell+English:ital@0;1&family=Playfair+Display+SC:wght@400;700&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+html,body{margin:0;padding:0;min-height:0}
+body.view-fancy{width:1000px;background-size:40px 40px}
+.card{width:1000px;min-height:600px;max-height:1400px;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+.card-head{padding:44px 60px 0;text-align:center;flex:none}
+.card-head .poem-view-title{font-size:46px;line-height:1.15;margin:0 0 8px}
+body .card .card-head .poem-view-attribution{font-size:27px;margin:0}
+.card-body{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;justify-content:center;align-items:center;padding:22px 60px 34px;position:relative}
+.is-truncated .card-body{align-items:flex-start}
+.card-poem{width:fit-content;max-width:100%}
+.card-poem .poem-line-out{margin:0}
+.nowrap .poem-line-out{white-space:nowrap}
+.card-more{display:none;flex:none;text-align:center;color:#fdf8f0;font:italic 24px 'IM Fell English',Georgia,serif;padding:10px 0 16px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.is-truncated .card-more{display:block}
+.card-foot{flex:none;background:#f0ead8;border-top:5px solid #6b4423;display:flex;justify-content:space-between;align-items:center;padding:14px 32px}
+.card-foot img{height:44px}.card-foot span{font:700 21px 'Courier Prime',monospace;color:#4a5e22}
+</style></head><body class="view-fancy view-decorated">{% include '_horse_sprite.html' %}
+<div class="card"><div class="card-head"><h1 class="poem-view-title">{{ p.title }}</h1><p class="poem-view-attribution">{{ p.author }}</p></div>
+<div class="card-body"><div class="card-poem">{{ render_poem(p.lines, linked=false) }}</div></div>
+<div class="card-more">[…] read the rest at the link below</div>
+<div class="card-foot"><img src="/static/poet-horse.svg"><span>poet.horse/p/{{ p.code }}</span></div></div></body></html>

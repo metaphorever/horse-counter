@@ -355,6 +355,26 @@ def list_hidden_poems(limit: int = 200) -> List[Dict]:
     return [dict(r) for r in rows]
 
 
+def list_card_versions() -> List[Dict]:
+    """short_code + card_version of every published poem, newest first (see image_card.needs_card)."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """SELECT short_code, card_version FROM poems
+                WHERE status = 'published' ORDER BY published_at DESC"""
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def set_card_rendered(poem_id: int, version: int, height: int) -> bool:
+    """Record a finished image card. False if the poem no longer exists."""
+    with get_db() as conn:
+        cur = conn.execute(
+            "UPDATE poems SET card_version = ?, card_height = ? WHERE id = ?",
+            (version, height, poem_id),
+        )
+    return cur.rowcount > 0
+
+
 def delete_poem(poem_id: int) -> None:
     """Hard-delete a poem and all its dependent rows.
 

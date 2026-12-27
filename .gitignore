@@ -37,4 +37,7 @@ data/poet.db
 data/poet.db-journal
 data/poet.db-wal
 data/poet.db-shm
+
+# Image cards — made by tools/render_cards.py, can always be rebuilt
+data/cards/
 .claude/launch.json

@@ -323,7 +323,16 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - Still watching: if spam starts landing in Unread, add Cloudflare Turnstile.
   - ~~Next: the small fixes in ROADMAP → Bugs~~ done, below.
 - **2026-12-27: three small fixes built** (`sessions/2026-12-27-small-fixes.md`): poem tag links filter Browse, scroll-loaded famous horses shimmer (`window.__shimmer(root)`), and form text on the grass is readable in Fancy and Plain.
-  - **Next: Clover's live test** (3 holds in the log). Next phase not chosen; Claude suggests image-card export (2.7, draft PR #86).
+  - Live (#152). Clover: "Looks good"; the shimmer is accepted on the local test, since famous horses are too rare to test live.
+- **2026-12-27: Phase 2.7 image-card export picked up** (`sessions/2026-12-27-phase-2.7-revisit.md`). Spec rebased from PR #86 and revisited; sample cards rendered from real poems (`prototypes/image-card/`). No app code yet.
+  - Logged from Clover: **2.8, moving the horse counter home**, and another try at Facebook.
+  - ~~**Next: Clover picks the card layout**~~ Done, below.
+- **2026-12-27: 2.7 build step 1 done** (`sessions/2026-12-27-phase-2.7-build-step-1.md`). Clover chose **scale to fit**. Not wired into the site: no route or publish step uses it yet.
+  - `python -m tools.render_cards` makes the missing cards (`-- <short_code>` for one). `image_card.py` holds the sizes (`TUNE HERE`); `static/card.css` the text sizes and spacing. Bump `CARD_ART_VERSION` when the horses or the design change.
+  - ~~**Next: Clover approves the cards, then build step 3**~~ Done, below.
+- **2026-12-27: 2.7 build step 3 done** (`sessions/2026-12-27-phase-2.7-build-step-3.md`). Clover approved the card design. Not deployed yet.
+  - Publishing starts the render in the background. Poem pages get a **↓ Image** download and a link-preview picture once the card exists. Admin: **Remake image** on a poem, and a button on **Cross-post** that makes every missing card.
+  - **Next: deploy, make the existing cards with that button, Clover's live test** (holds in the session log), then step 4, Bluesky images · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).

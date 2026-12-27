@@ -6,3 +6,4 @@ cryptography>=42,<45
 flask-limiter>=3.0,<5
 atproto>=0.0.46,<1
 beautifulsoup4>=4.12,<5
+playwright>=1.40,<2
