@@ -30,7 +30,7 @@ except ImportError:      # Windows: no lock, one person testing
     fcntl = None
 
 # ── TUNE HERE ─────────────────────────────────────────────────────────────────
-CARD_ART_VERSION = 1       # add 1 when the horses or the card design change, then
+CARD_ART_VERSION = 2       # add 1 when the horses or the card design change, then
                            # run tools.render_cards to rebuild every card
 CARD_WIDTH       = 1000    # pictures come out at twice these sizes
 CARD_MIN_HEIGHT  = 600
@@ -217,6 +217,7 @@ def _lay_out(page, width: int, min_height: int, max_height: int, zoom: tuple) ->
            }""", [min_height, max_height])
     fit = page.evaluate('opts => fitCard(opts)',
                         {'maxHeight': max_height, 'minZoom': zoom[0], 'maxZoom': zoom[1]})
+    page.evaluate('() => document.fonts.ready.then(() => null)')    # in case cutting showed new text
     if fit['overflow']:
         raise RuntimeError(f'poem does not fit the card: {fit}')
     if fit['height'] != min_height:
