@@ -87,8 +87,15 @@ cd /data/home/metaphorever/horse-counter
 /home/metaphorever/.venv/bin/python -m tools.render_cards --dry-run   # count
 /home/metaphorever/.venv/bin/python -m tools.render_cards             # make them
 ```
-Its messages (`[cards] ...`) go to the site's log when the site starts it. Restarting the
-site stops a run in progress; start it again and it carries on.
+If it fails, Admin → Cross-post shows the reason (`journalctl` isn't readable from this account;
+kept in `data/cards/.last-error`). Restarting the site stops a run in progress; start it again and
+it carries on.
+
+"Executable doesn't exist" means the headless browser is missing. Each Playwright version needs its
+own, so a rebuilt venv or an upgrade loses it. Every deploy now installs it; by hand:
+```bash
+/home/metaphorever/.venv/bin/python -m playwright install chromium-headless-shell
+```
 
 ```bash
 systemctl --user [start|stop|restart|status] poet-horse.service

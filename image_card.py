@@ -16,6 +16,7 @@ import mimetypes
 import os
 import subprocess
 import sys
+import time
 from contextlib import contextmanager
 from typing import Dict, List, Optional
 
@@ -42,6 +43,7 @@ JPEG_QUALITY     = 85
 # ──────────────────────────────────────────────────────────────────────────────
 
 CARDS_DIR   = os.path.join(BASE_DIR, 'data', 'cards')
+_ERROR_FILE = os.path.join(CARDS_DIR, '.last-error')
 _STATIC_DIR = os.path.join(BASE_DIR, 'static')
 _ORIGIN     = 'http://card.invalid'    # never resolves; exists only inside _serve()
 _TIMEOUT_MS = 20_000
@@ -76,6 +78,28 @@ def needs_card(poem: Dict) -> bool:
             or not all(os.path.isfile(p) for p in card_paths(poem['short_code']).values()))
 
 
+def record_error(message: Optional[str]) -> None:
+    """Keep the latest failure for the Cross-post page (the server log isn't readable). None clears it."""
+    try:
+        if message is None:
+            if os.path.exists(_ERROR_FILE):
+                os.remove(_ERROR_FILE)
+            return
+        os.makedirs(CARDS_DIR, exist_ok=True)
+        with open(_ERROR_FILE, 'w', encoding='utf-8') as f:
+            f.write(time.strftime('%b %d %H:%M: ') + message.strip()[:600])
+    except OSError as e:
+        print(f'[cards] could not record an error: {e}', file=sys.stderr)
+
+
+def last_error() -> Optional[str]:
+    try:
+        with open(_ERROR_FILE, encoding='utf-8') as f:
+            return f.read() or None
+    except OSError:
+        return None
+
+
 def start_render(short_code: Optional[str] = None) -> bool:
     """
     Start tools.render_cards in the background and return at once: one poem, or every missing
@@ -86,10 +110,11 @@ def start_render(short_code: Optional[str] = None) -> bool:
     if short_code:
         cmd += ['--', short_code]    # -- because a short code can start with a dash
     try:
-        subprocess.Popen(cmd, cwd=BASE_DIR, stdin=subprocess.DEVNULL)    # output goes to the site's log
+        subprocess.Popen(cmd, cwd=BASE_DIR, stdin=subprocess.DEVNULL)    # failures: see last_error()
         return True
     except OSError as e:
         print(f'[cards] could not start a render: {e}', file=sys.stderr)
+        record_error(f'could not start the card maker: {e}')
         return False
 
 

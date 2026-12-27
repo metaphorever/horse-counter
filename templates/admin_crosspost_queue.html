@@ -45,6 +45,9 @@
     <button class="btn-sec" type="submit">Make {{ 'it' if cards_to_make == 1 else 'them' }} now</button>
   </form>
   {% endif %}
+  {% if card_error %}
+  <div class="msg err" style="overflow-wrap:anywhere">The last try at making cards failed. {{ card_error }}</div>
+  {% endif %}
 
   {% if not items %}
   <div class="msg ok">Queue empty — nothing pending!</div>

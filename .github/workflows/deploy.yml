@@ -21,3 +21,6 @@ jobs:
             /home/metaphorever/.local/bin/uv pip install -r requirements.txt --quiet --python /home/metaphorever/.venv/bin/python
             export XDG_RUNTIME_DIR=/run/user/$(id -u)
             systemctl --user restart poet-horse.service
+            # The browser that draws image cards. Each Playwright version needs its own; this does
+            # nothing if it is already there. Last, so a failed download can't hold up the site.
+            /home/metaphorever/.venv/bin/python -m playwright install --no-progress chromium-headless-shell
