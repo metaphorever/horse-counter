@@ -10,6 +10,7 @@ Public routes (no login required):
   POST /poetry/search  horse name search
   GET  /p/<short_code> poem permalink (stub)
   GET  /p/<short_code>/preview.jpg  link-preview picture (og:image)
+  GET  /p/<short_code>/card.jpg     the picture posted to Bluesky
   GET  /p/<short_code>/download     the poem as a PNG
   GET  /sign-in        Clerk sign-in page
   GET  /sign-out       clear session
@@ -72,14 +73,14 @@ from db.drafts import (
     add_horse_to_draft_stable, delete_user_draft,
 )
 from auth import TumblrManager
-from bluesky import BlueskyManager
+from bluesky import BlueskyManager, compose_alt
 from matcher import (
     HorseDictionary, ChainCounter,
     find_horses_in_text, render_chain_item, compute_stats,
     horse_appearance,
 )
 from horse_pose import assign_pose
-from image_card import card_file, delete_card_files, last_error as last_card_error, needs_card, record_error as record_card_error, start_render
+from image_card import CARD_WIDTH, card_file, delete_card_files, last_error as last_card_error, needs_card, record_error as record_card_error, start_render
 from post_builder import extract_post
 from famous import FamousHorses
 from db.conn import init_db, get_db
@@ -2545,6 +2546,13 @@ def poem_card_preview(short_code):
     return send_file(path, mimetype='image/jpeg')
 
 
+@app.route('/p/<short_code>/card.jpg')
+def poem_card_image(short_code):
+    """The picture that goes on Bluesky (shown on the Cross-post page)."""
+    _, path = _card_or_404(short_code, 'jpg')
+    return send_file(path, mimetype='image/jpeg')
+
+
 @app.route('/p/<short_code>/download')
 def poem_card_download(short_code):
     poem, path = _card_or_404(short_code, 'png')
@@ -2835,6 +2843,8 @@ def admin_poem_reject():
 def admin_crosspost_queue():
     import json
     items = get_crosspost_pending()
+    for item in items:
+        item['has_card'] = card_file(item, 'jpg') is not None
     return render_template(
         'admin_crosspost_queue.html',
         items=items,
@@ -2927,7 +2937,9 @@ def _build_bluesky_post(item: dict) -> dict:
 
     Returns the byline header, the poem as per-line horse displays (the connector
     samples it to fit the 300-char limit), the reach hashtags, an optional CW
-    self-label, and the link-card fields. The permalink lives in the card only.
+    self-label, and the link-card fields. When the poem has an image card, also
+    the picture and its description; the connector then posts that instead of the
+    sample + link card (Phase 2.7).
     Header form: "{title}" a poem of {count} horses by {author} — title clause
     dropped when untitled, "by {author}" dropped when anonymous.
     """
@@ -2974,12 +2986,31 @@ def _build_bluesky_post(item: dict) -> dict:
                 self_label = mapped
                 break
 
+    link_url = f'https://poet.horse/p/{short_code}'
+    image = {}
+    image_path = card_file(item, 'jpg')
+    if image_path:
+        intro = f'"{title}"' if title else 'A horse poem'
+        if author_name:
+            intro += f' by {author_name}'
+        if item.get('inspired_by_text'):
+            intro += f', based on {item["inspired_by_text"]}'
+        image = {
+            'image_path': image_path,
+            'image_alt':  compose_alt(intro, [
+                [n for h in (line or []) if (n := h.get('display') or h.get('name'))]
+                for line in item['lines']
+            ], link_url),
+            'image_size': (CARD_WIDTH * 2, item['card_height']) if item.get('card_height') else None,
+        }
+
     return {
+        **image,
         'header':      header,
         'line_horses': line_horses,
         'tags':        tags,
         'self_label':  self_label,
-        'link_url':    f'https://poet.horse/p/{short_code}',
+        'link_url':    link_url,
         'link_title':  f'"{title}"' if title else 'A poem on poet.horse',
         'link_desc':   ', '.join(line_horses[0])[:200] if line_horses else '',
     }

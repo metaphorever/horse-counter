@@ -85,6 +85,11 @@ backfill → 4) Bluesky images → live test.
 - **Check on the VPS:** whether it has emoji and Chinese/Japanese fonts. Titles use them, and
   without fonts they come out as empty boxes.
 
+**Step 4 as built (2026-12-27)** — as planned below, plus: the description also names the work a poem is based
+on; the Cross-post page shows the picture, or says Bluesky would get the text version;
+`/p/<code>/card.jpg` serves it; the library's timeout goes from 5 to 15 seconds for the upload. The library now
+documents a 2MB limit per picture; the largest real card is about 540KB.
+
 **Title bar (2026-12-27)** — *Clover's idea; Clover picked C of three mockups.* The title sits in a cream
 bar matching the bottom one, not on the grass. Fonts are Noto Serif (Latin, Greek, Cyrillic, Vietnamese)
 and Noto Color Emoji; they replace Playfair Display SC regular. Chinese and Japanese still depend on the server's own

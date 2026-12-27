@@ -5,10 +5,14 @@ App-password auth (not OAuth). Set BLUESKY_HANDLE + BLUESKY_APP_PASSWORD in the
 environment; the app password is a Bluesky "App Password" (Settings → App
 Passwords), never the account's main password, and lives only in the VPS env.
 
-Funnel-to-site: each post is a byline hook + as much of the poem as fits the
-300-char limit (whole-horse truncation) + reach hashtags (as tappable facets),
-plus an external link card to the poem's poet.horse permalink. Adult poems carry
-a self-label. The permalink lives in the card only — it costs no text budget.
+Two shapes of post:
+  * With an image card (Phase 2.7), the usual one: byline hook + permalink + reach
+    hashtags, and the card as the picture. The whole poem goes in the picture's
+    description (alt text), since that is the only copy a screen reader can read.
+  * Without one: byline hook + as much of the poem as fits the 300-char limit
+    (whole-horse truncation) + hashtags + an external link card to the permalink.
+A Bluesky post can hold pictures or a link card, not both. Adult poems carry a
+self-label either way.
 """
 
 import time
@@ -26,6 +30,7 @@ _TEXT_BUDGET = 290
 _TRUNC = '[…]'        # "[…]" truncation marker
 _HEADER_SEP = '\n\n'       # blank line between header and poem sample
 _TAG_SEP = '\n\n'          # blank line between poem and the hashtag line
+_ALT_LIMIT = 2000          # longest picture description Bluesky's own apps allow
 
 
 def _compose_body(header: str, line_horses: List[List[str]], tag_render: str) -> str:
@@ -78,6 +83,31 @@ def _compose_body(header: str, line_horses: List[List[str]], tag_render: str) ->
     return body
 
 
+def compose_alt(intro: str, line_horses: List[List[str]], link_url: str) -> str:
+    """Picture description: who and what, then the whole poem, line by line (an
+    empty line is a stanza break). Too long: stop after a whole line, or a whole
+    horse if the first line alone is too long, and point to the permalink."""
+    text = intro + '\n\n' + '\n'.join(' '.join(line) for line in line_horses).strip('\n')
+    if len(text) <= _ALT_LIMIT:
+        return text
+    ending = f'\n{_TRUNC}\nFull poem: {link_url}'
+    text = text[:_ALT_LIMIT - len(ending) + 1]
+    cut = text.rfind('\n')
+    if cut <= len(intro) + 1:      # not even one whole line fits
+        cut = _last_horse_break(line_horses, len(intro) + 2, len(text) - 1)
+    return text[:cut].rstrip() + ending
+
+
+def _last_horse_break(line_horses: List[List[str]], start: int, limit: int) -> int:
+    end = start
+    for name in next(line for line in line_horses if line):
+        step = end + len(name) + (1 if end > start else 0)
+        if step > limit:
+            break
+        end = step
+    return end
+
+
 class BlueskyManager:
     """Mirrors TumblrManager's shape (an `authenticated` flag + a post method).
 
@@ -96,8 +126,8 @@ class BlueskyManager:
         """Return a logged-in atproto Client, re-using the session within TTL."""
         if self._client is not None and (time.time() - self._logged_in_at) < _SESSION_TTL:
             return self._client
-        from atproto import Client  # lazy import keeps the dep optional at boot
-        client = Client()
+        from atproto import Client, Request  # lazy import keeps the dep optional at boot
+        client = Client(request=Request(timeout=15))    # the default 5s is tight for a picture
         client.login(BLUESKY_HANDLE, BLUESKY_APP_PASSWORD)
         self._client = client
         self._logged_in_at = time.time()
@@ -112,13 +142,18 @@ class BlueskyManager:
         link_title: str,
         link_desc: str = '',
         self_label: Optional[str] = None,
+        image_path: Optional[str] = None,
+        image_alt: str = '',
+        image_size: Optional[Tuple[int, int]] = None,
     ) -> Tuple[bool, Optional[str]]:
-        """Post a poem sample + hashtags + external link card. Returns (ok, err).
+        """Post a poem, as a picture if `image_path` is given. Returns (ok, err).
 
         `header` is the byline hook, `line_horses` the poem as per-line horse
         displays (sampled here to fit Bluesky's limit), `tags` the reach hashtags
         (rendered as tappable facets), `self_label` an optional moderation label
-        (e.g. 'sexual'). The permalink lives in the card only.
+        (e.g. 'sexual'). `image_size` is (width, height) in pixels: cards vary in
+        height, and without it Bluesky crops tall ones in the feed. If the picture
+        can't be sent, nothing is posted, so Retry can try again.
         """
         if not self.authenticated:
             return False, 'Bluesky not configured (BLUESKY_HANDLE / BLUESKY_APP_PASSWORD)'
@@ -126,11 +161,13 @@ class BlueskyManager:
             from atproto import client_utils, models
             client = self._client_session()
 
-            tag_render = ' '.join('#' + t for t in tags)
-            body = _compose_body(header, line_horses, tag_render)
-
             builder = client_utils.TextBuilder()
-            builder.text(body)
+            if image_path:
+                builder.text(header + _HEADER_SEP)
+                builder.link(link_url.removeprefix('https://'), link_url)
+            else:
+                tag_render = ' '.join('#' + t for t in tags)
+                builder.text(_compose_body(header, line_horses, tag_render))
             if tags:
                 builder.text(_TAG_SEP)
                 for i, tag in enumerate(tags):
@@ -138,13 +175,23 @@ class BlueskyManager:
                         builder.text(' ')
                     builder.tag('#' + tag, tag)
 
-            embed = models.AppBskyEmbedExternal.Main(
-                external=models.AppBskyEmbedExternal.External(
-                    uri=link_url,
-                    title=link_title or 'A poem on poet.horse',
-                    description=link_desc or '',
+            if image_path:
+                with open(image_path, 'rb') as f:
+                    blob = client.upload_blob(f.read()).blob
+                embed = models.AppBskyEmbedImages.Main(images=[models.AppBskyEmbedImages.Image(
+                    image=blob,
+                    alt=image_alt,
+                    aspect_ratio=models.AppBskyEmbedDefs.AspectRatio(
+                        width=image_size[0], height=image_size[1]) if image_size else None,
+                )])
+            else:
+                embed = models.AppBskyEmbedExternal.Main(
+                    external=models.AppBskyEmbedExternal.External(
+                        uri=link_url,
+                        title=link_title or 'A poem on poet.horse',
+                        description=link_desc or '',
+                    )
                 )
-            )
             labels = None
             if self_label:
                 labels = models.ComAtprotoLabelDefs.SelfLabels(
@@ -163,4 +210,4 @@ class BlueskyManager:
         except Exception as e:
             # Drop the cached session so the next attempt re-logs in cleanly.
             self._client = None
-            return False, str(e)
+            return False, str(e) or repr(e)    # some library errors have no message

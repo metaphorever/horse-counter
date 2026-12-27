@@ -46,7 +46,7 @@ def get_pending() -> list[dict]:
                       p.lines_json, p.horse_count, p.author_user_id,
                       p.author_display_name, p.author_link_url,
                       p.inspired_by_text, p.inspired_by_url,
-                      p.published_at
+                      p.published_at, p.status, p.card_version, p.card_height
                  FROM crosspost_queue cq
                  JOIN poems p ON p.id = cq.poem_id
                 WHERE NOT ( COALESCE(cq.tumblr_status, '')  IN ('posted', 'skipped')
