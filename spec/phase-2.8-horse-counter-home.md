@@ -209,7 +209,7 @@ Do these in order. The old copy keeps working until step 5, so there is a way ba
 | # | Step | Who |
 |---|---|---|
 | 1 | Live test passed, and about a week of normal use only on poet.horse | **Clover** |
-| 2 | Look at the old copy's submissions. Post or reject what's waiting, or count it again on poet.horse | **Clover** |
+| 2 | Check the old copy's submissions are still empty (Clover keeps them empty) | **Clover** |
 | 3 | In Tumblr's app settings, check `https://poet.horse/callback` is the callback address | **Clover** |
 | 4 | Change the grass picture in `tumblr-theme.html` to poet.horse (Claude); paste it into the blog's theme, after checking the live theme has no newer edits. Update any pinned post, blog description or ask page that links to the old counter | **Clover** pastes; Claude prepares |
 | 5 | Swap the old site for a small redirect: `/` and `/count` → the new counter, anything else → the same address on poet.horse. Temporary redirect at first | Claude writes it; **Clover** installs it on PythonAnywhere |
@@ -220,8 +220,8 @@ Do these in order. The old copy keeps working until step 5, so there is a way ba
 **Don't press "remove app" for the horse counter in Tumblr's settings.** If both copies share one Tumblr app, as
 seems likely, that disconnects poet.horse too.
 
-> **Uncertain:** when the PythonAnywhere account expires, and what is waiting in its submissions · Clover can see both.
-> If it expires soon, do steps 2 and 4 early.
+**No hard deadline** (Clover, 2026-12-27): the PythonAnywhere expiry can be extended indefinitely, but only by hand, so
+keep extending it until step 8.
 
 `tools/bulk_delete.py` also defaults to the old address. Fix that in step 3 of the build.
 

@@ -343,7 +343,11 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
 - **2026-12-27: Cross-post page: hidden label, pictures on click** (`sessions/2026-12-27-crosspost-hidden-label.md`). Hidden poems stay in the queue on purpose; they carry a label, ask before posting, and post without a link to the poem's page.
   - Live (#157).
 - **2026-12-27: Clover's live tests passed ("All confirmed working"), the real Bluesky post included. Phase 2.7 is CLOSED** (`sessions/2026-12-27-phase-2.7-close.md`).
-  - **Next: spec Phase 2.8, moving the horse counter home** (*Claude suggests it before Facebook*) · Opus · high.
+  - ~~**Next: spec Phase 2.8, moving the horse counter home**~~ Done, below.
+- **2026-12-27: Phase 2.8 specced** (`spec/phase-2.8-horse-counter-home.md`; log `sessions/2026-12-27-phase-2.8-spec.md`). No code.
+  - *Clover decisions:* the footer of counted posts links to the counting tool; Tumblr's own queue, set times after the move; admins queue or post straight from the count result and are ready for the next count; dashboard numbers, a waiting count and a repeat warning.
+  - **Before build step 2:** Clover reads the spec's "Storage" and "Moving the old submissions" (*Claude proposed*).
+  - **Next: 2.8 build step 1, clean pasted text** (ships alone) · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).
@@ -383,7 +387,7 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
 - Multi-target poem queue: single **Crosspost** action fires all connected platforms live; per-platform status (`tumblr_status`/`bluesky_status`) with Retry; counter's Tumblr post/queue/draft flow untouched
 
 **Open rough edges (not blocking):**
-- PA redirect to poet.horse — owner action, low priority, before PA expires
+- PA redirect to poet.horse — now part of 2.8; no hard deadline (Clover extends PA by hand)
 - Admin featured sections table squashed on mobile — low priority
 - Account-action test-account holds — not blocking, test when convenient
 - Editor section label size parity (Poem / Stable labels should be same size) — slot into next small-items session
