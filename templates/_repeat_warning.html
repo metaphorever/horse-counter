@@ -1,0 +1,7 @@
+{# Needs: repeats, from repeat_notes() in app.py. #}
+{% if repeats %}
+<div class="msg warn repeat-note">
+  <strong>Seen this one before.</strong>
+  {% for r in repeats %}<a href="{{ url_for('submissions', item=r.id) }}">{{ r.text }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+</div>
+{% endif %}

@@ -163,9 +163,10 @@ from queue_handler import build_post_body, submit_post
 from db.counter_posts import (
     save_count, submit_count, get_post as get_counter_post,
     list_pending as list_pending_counts, reject_post as reject_counter_post,
+    list_done, count_waiting, count_done, find_repeats, restore_post, delete_post,
 )
 from counter_import import import_old_submissions, import_warning
-from counter_send import MAYBE_POSTED, default_fields, form_fields, send_count
+from counter_send import ACTION_LABELS, MAYBE_POSTED, default_fields, form_fields, send_count
 
 # ── Horse tile appearance (mirrors JS in poetry.html / poem_permalink.html) ───
 
@@ -332,7 +333,8 @@ def is_display_surface() -> bool:
 def inject_globals():
     """Make is_admin, current_user, and Clerk key available in every template."""
     view_mode, picker_decided = resolve_view()
-    is_admin_page = request.path.startswith('/admin')
+    # A send Tumblr refused shows the submissions page at /count/send
+    is_admin_page = request.path.startswith(('/admin', '/submissions')) or g.get('admin_page', False)
     return {
         'is_admin':              _is_admin(),
         'is_pin_admin':          False,
@@ -351,6 +353,7 @@ def inject_globals():
         # visitor saves/dismisses the first-run picker.
         'view_picker_saved':     session.pop('view_picker_saved', False),
         'unread_feedback_count': count_unread_feedback() if _is_admin() else 0,
+        'waiting_count':         count_waiting() if _is_admin() else 0,
     }
 
 
@@ -669,7 +672,7 @@ def robots_txt():
 
 
 # Public pages worth listing besides the poems themselves.
-_SITEMAP_PAGES = ('featured', 'browse', 'pasture', 'count', 'poetry_editor',
+_SITEMAP_PAGES = ('featured', 'browse', 'pasture', 'poetry_editor',
                   'terms', 'privacy')
 
 
@@ -1450,19 +1453,19 @@ def count():
     is_admin = _is_admin()
 
     if request.method == 'GET':
+        # ?tab= is where a finished send comes back to, ready for the next one
+        tab = request.args.get('tab')
+        if tab not in ('url', 'text') and not (tab == 'reply' and is_admin):
+            tab = None
         return render_template('index.html',
             horses_loaded=dictionary.loaded,
-            active_tab='url',
+            active_tab=tab or 'url',
+            focus=tab is not None,
             form={},
         )
 
     form_type = request.form.get('type', 'url')
-    form_data = {
-        'url':        request.form.get('url', ''),
-        'text':       request.form.get('text', ''),
-        'reply_url':  request.form.get('reply_url', ''),
-        'reply_text': request.form.get('reply_text', ''),
-    }
+    form_data = _count_form_data()
     active_tab = {'url': 'url', 'text': 'text', 'reply': 'reply'}.get(form_type, 'url')
 
     def error(msg):
@@ -1543,9 +1546,7 @@ def _process_chain(post_data: dict, active_tab: str, form: dict, is_admin: bool 
     """
     Run matching on all chain items with a shared ChainCounter.
 
-    Admin + Tumblr connected + horses found → review page (direct post flow).
-    Everyone else → count result page.
-    Public + horses found → also saves a draft so the user can submit it.
+    With horses found, the count is saved so it can be sent (admins) or submitted (visitors).
     """
     chain   = post_data['chain']
     counter = ChainCounter(dictionary)
@@ -1610,7 +1611,6 @@ def _process_chain(post_data: dict, active_tab: str, form: dict, is_admin: bool 
         else:
             linked_html = part['html']
 
-    # ── All users with horses → save draft and route to queue ──
     draft_id = None
     if horse_count > 0:
         draft_id = save_count(
@@ -1622,6 +1622,8 @@ def _process_chain(post_data: dict, active_tab: str, form: dict, is_admin: bool 
             is_admin=is_admin,
         )
 
+    if draft_id and is_admin:
+        return _admin_result(get_counter_post(draft_id), active_tab, form)
     return render_template('index.html',
         horses_loaded=dictionary.loaded,
         active_tab=active_tab,
@@ -1635,53 +1637,119 @@ def _process_chain(post_data: dict, active_tab: str, form: dict, is_admin: bool 
     )
 
 
-# ── Queue / post / draft ──────────────────────────────────────────────────────
+def _count_form_data() -> dict:
+    return {key: request.form.get(key, '') for key in ('url', 'text', 'reply_url', 'reply_text')}
 
-@app.route('/queue', methods=['POST'])
+
+def _admin_result(post: dict, active_tab: str, form: dict, fields: dict = None, error: str = None):
+    """The count page with a saved count on it and the form to send it."""
+    return render_template('index.html',
+        horses_loaded=dictionary.loaded,
+        active_tab=active_tab,
+        form=form,
+        error=error,
+        result={
+            'count':       post['horse_count'],
+            'stats':       post['stats'],
+            'linked_html': post['linked_html'],
+            'draft_id':    post['id'],
+        },
+        post=post,
+        fields=fields or form_fields(post),
+        offered_tags=default_fields(post)['tags_default'],
+        optional_tags=OPTIONAL_TAGS,
+        repeats=repeat_notes(post),
+        where='count',
+    )
+
+
+# ── Sending a count ───────────────────────────────────────────────────────────
+
+def _day(ts: float) -> str:
+    d = datetime.fromtimestamp(ts)
+    return f'{d.day} {d:%b}' + (f' {d.year}' if d.year != datetime.now().year else '')
+
+
+def _when(post: dict) -> str:
+    return _day(post['resolved_at'] or post['submitted_at'] or post['created_at'])
+
+
+_DONE_LABELS = {
+    'queue':  'Queued on Tumblr',
+    'post':   'Posted to Tumblr',
+    'draft':  'Saved as a Tumblr draft',
+    'opened': 'Opened for review before the move; may not have been posted',
+}
+
+
+def _what_happened(post: dict) -> str:
+    if post['status'] == 'rejected':
+        return f'Rejected {_when(post)}'
+    if post['status'] == 'posted':
+        return f"{_DONE_LABELS.get(post['tumblr_action'], 'Sent to Tumblr')}, {_when(post)}"
+    if post['status'] == 'sending':
+        return f'Being sent, or may have posted, {_when(post)}'
+    return f'Already pending since {_when(post)}'
+
+
+def repeat_notes(post: dict) -> list[dict]:
+    return [{'id': r['id'], 'text': _what_happened(r)} for r in find_repeats(post)]
+
+
+@app.route('/count/send', methods=['POST'])
 @login_required
-def queue_post():
-    """Send a count with the text and tags from the review form."""
+def send_count_form():
+    """The send form on /count and /submissions: queue, post, draft, or (from /count) submit."""
     post_id = request.form.get('id', '')
+    action  = request.form.get('action', '')
+    where   = 'submissions' if request.form.get('where') == 'submissions' else 'count'
+    tab     = request.form.get('type') if request.form.get('type') in ('url', 'text', 'reply') else 'url'
     edits   = {
         'pre': request.form.get('pre', ''),
         'mid': request.form.get('mid', ''),
         'suf': request.form.get('suf', ''),
+        'credit_name':   _sanitize_name(request.form.get('credit_name', '')),
+        'credit_tumblr': _sanitize_tumblr(request.form.get('credit_tumblr', '')),
         'prefix_tags':   request.form.get('prefix_tags', ''),
         'tags_default':  request.form.getlist('tag_default'),
         'tags_optional': request.form.getlist('tag_optional'),
         'tags_custom':   request.form.get('tags_custom', ''),
     }
-    outcome, message = send_count(
-        post_id, request.form.get('action', 'queue'), tumblr, edits=edits,
-    )
+    post = get_counter_post(post_id)
+
+    if action == 'submit':
+        if submit_count(post_id, is_admin=True, name=edits['credit_name'],
+                        tumblr=edits['credit_tumblr'], edits=edits):
+            flash(f'✓ Sent to Submissions: {_describe(post)}', 'ok')
+            return redirect(url_for('count', tab=tab))
+        outcome, message = 'blocked', 'That count has expired. Please count the post again.'
+    elif action in ACTION_LABELS:
+        outcome, message = send_count(post_id, action, tumblr, edits=edits)
+    else:
+        outcome, message = 'refused', "That button wasn't recognised, so nothing was sent."
+
     if outcome == 'sent':
+        flash(f'✓ {message[0].upper()}{message[1:]}: {_describe(post)}', 'ok')
+    elif outcome == 'refused' and post:
+        if where == 'submissions':
+            return _submissions_page(failed_id=post_id, failed_fields=edits, failed_error=message)
+        return _admin_result(post, tab, _count_form_data(), fields=edits, error=message)
+    elif where == 'count' and not post:
         return render_template('index.html',
             horses_loaded=dictionary.loaded,
-            active_tab='url',
-            form={},
-            queued=message,
+            active_tab=tab,
+            form=_count_form_data(),
+            error=message,
         )
-    post = get_counter_post(post_id) if outcome == 'refused' else None
-    if post:
-        return _review_page(post, edits, error=message)
-    flash(message, 'err')
-    return redirect(url_for('submissions'))
+    else:
+        flash(message, 'err')
+    return redirect(url_for('submissions') if where == 'submissions' else url_for('count', tab=tab))
 
 
-def _review_page(post: dict, fields: dict, error: str = None):
-    # Default tags stay listed when unticked, so they can be ticked again
-    offered = default_fields(post)['tags_default']
-    return render_template('review.html',
-        draft_id=post['id'],
-        horse_count=post['horse_count'],
-        stats=post['stats'],
-        content=post['linked_html'],
-        fields=fields,
-        default_tags=offered,
-        optional_tags=OPTIONAL_TAGS,
-        is_fallback=post['post_data'].get('is_fallback', False),
-        error=error,
-    )
+def _describe(post: dict) -> str:
+    n    = post['horse_count']
+    blog = post['post_data'].get('blog_name')
+    return f"{n} horse{'s' if n != 1 else ''}" + (f', @{blog}' if blog else '')
 
 
 # ── Public submissions ────────────────────────────────────────────────────────
@@ -1697,11 +1765,13 @@ def public_submit():
         tumblr=_sanitize_tumblr(request.form.get('submitter_tumblr', '')),
     )
     if not submitted:
+        # Keep what they typed, so counting again is one press
+        tab = request.form.get('type')
         return render_template('index.html',
             horses_loaded=dictionary.loaded,
-            active_tab='url',
-            form={},
-            error='Submission timed out — please count again and try again',
+            active_tab=tab if tab in ('url', 'text') else 'url',
+            form=_count_form_data(),
+            error='That count has expired. Press Find Horses to count it again, then submit it.',
         )
 
     return render_template('index.html',
@@ -1858,30 +1928,87 @@ def tags_suggest():
 @app.route('/submissions')
 @login_required
 def submissions():
+    return _submissions_page()
+
+
+def _submissions_page(failed_id: str = None, failed_fields: dict = None, failed_error: str = None):
+    """?view=pending|posted|rejected, or ?item=<id> for one. failed_*: a send Tumblr refused."""
+    g.admin_page = True
+    view = request.args.get('view')
+    if view not in ('posted', 'rejected'):
+        view = 'pending'
+    page = max(request.args.get('page', 1, type=int), 1)
+    more = False
+
+    single = get_counter_post(request.args.get('item', ''))
+    if single and single['status'] != 'draft':
+        view  = single['status'] if single['status'] in ('posted', 'rejected') else 'pending'
+        posts = [single]
+    else:
+        single = None
+        if view == 'pending':
+            posts = list_pending_counts()
+        else:
+            posts, more = list_done(view, page)
+
+    cards = []
+    for post in posts:
+        card = {'post': post, 'when': _when(post)}
+        if view == 'pending':
+            failed = post['id'] == failed_id
+            text   = ' '.join(item.get('text', '') for item in post['post_data'].get('chain', []))
+            text   = ' '.join(re.sub(r'<[^>]+>|\[{3}.*?\]{3}', ' ', text).split())
+            card.update({
+                'fields':       failed_fields if failed else form_fields(post),
+                'offered_tags': default_fields(post)['tags_default'],
+                'repeats':      repeat_notes(post),
+                'snippet':      text[:180] + ('…' if len(text) > 180 else ''),
+                'open':         failed or bool(single),
+                'error':        failed_error if failed else None,
+            })
+        else:
+            card['done'] = _what_happened(post)
+            if post['tumblr_action'] == 'post' and post['tumblr_post_id']:
+                card['tumblr_url'] = f"https://www.tumblr.com/{TUMBLR_BLOG_NAME}/{post['tumblr_post_id']}"
+        cards.append(card)
+
     return render_template('submissions.html',
-        submissions=list_pending_counts(),
+        view=view, page=page, more=more, single=bool(single), cards=cards,
+        counts={'pending': count_waiting(), 'posted': count_done('posted'), 'rejected': count_done('rejected')},
+        optional_tags=OPTIONAL_TAGS,
         import_warning=import_warning(),
         maybe_posted_text=MAYBE_POSTED,
     )
 
 
-@app.route('/submissions/approve', methods=['POST'])
-@login_required
-def approve_submission():
-    """Open a submission for review. It stays pending until it has been posted."""
-    post = get_counter_post(request.form.get('id', ''))
-    if not post or post['status'] not in ('pending', 'sending'):
-        flash('That submission is no longer waiting.', 'err')
-        return redirect(url_for('submissions'))
-    return _review_page(post, form_fields(post))
-
-
 @app.route('/submissions/reject', methods=['POST'])
 @login_required
 def reject_submission():
-    if not reject_counter_post(request.form.get('id', '')):
+    if reject_counter_post(request.form.get('id', '')):
+        flash("Rejected. It's under Rejected if you change your mind.", 'ok')
+    else:
         flash("That submission is no longer waiting, so it wasn't rejected.", 'err')
     return redirect(url_for('submissions'))
+
+
+@app.route('/submissions/restore', methods=['POST'])
+@login_required
+def restore_submission():
+    if restore_post(request.form.get('id', '')):
+        flash('Put back in Pending.', 'ok')
+        return redirect(url_for('submissions'))
+    flash('That one has already moved, so nothing changed.', 'err')
+    return redirect(url_for('submissions', view=request.form.get('view')))
+
+
+@app.route('/submissions/delete', methods=['POST'])
+@login_required
+def delete_submission():
+    if delete_post(request.form.get('id', '')):
+        flash('Deleted.', 'ok')
+    else:
+        flash('That one is no longer in this list, so nothing was deleted.', 'err')
+    return redirect(url_for('submissions', view=request.form.get('view')))
 
 
 # ── Tumblr OAuth ──────────────────────────────────────────────────────────────
@@ -2115,22 +2242,6 @@ def poetry_thesaurus_horses():
         return jsonify({'results': [], 'total': 0})
     results = search_by_synonym_terms(terms, dictionary)
     return jsonify({'results': results, 'total': len(results)})
-
-
-@app.route('/submissions/post', methods=['POST'])
-@login_required
-def post_submission():
-    """Quick post: send a submission as the review page would, without opening it."""
-    outcome, message = send_count(
-        request.form.get('id', ''), request.form.get('action', 'queue'), tumblr,
-    )
-    if outcome == 'sent':
-        flash(f'Post {message}!', 'ok')
-    elif outcome == 'refused':
-        flash(f'Post failed: {message}', 'err')
-    else:
-        flash(message, 'err')
-    return redirect(url_for('submissions'))
 
 
 # ── Admin: dictionary editor ──────────────────────────────────────────────────

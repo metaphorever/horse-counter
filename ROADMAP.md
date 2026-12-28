@@ -88,6 +88,7 @@ VPS provisioning, SQLite schema, short-code permalinks, Clerk auth, localStorage
   - **Build step 1, clean pasted text, live 2026-12-27 (#159)** (`sessions/2026-12-27-phase-2.8-build-step-1.md`). Clover's live check passed.
   - **Build step 2, storage, live 2026-12-28 (#161)** (`sessions/2026-12-28-phase-2.8-build-step-2.md`). Clover's live test passed. Counts and submissions are in the `counter_posts` table; `submissions.json` moves itself in at startup; one send function; nothing posts twice; a submission stays pending until Tumblr accepts it.
   - **Next: build step 3, screens.**
+  - **Build step 3, screens, built 2026-12-28** (`sessions/2026-12-28-phase-2.8-build-step-3.md`). Not live yet. Then step 4 (Tumblr connection fix and dashboard numbers), Clover's live test, and retiring PythonAnywhere.
   - **When 2.8 closes:** remove `counter_import.py`, and on the server delete `submissions.json.imported` and the leftover `drafts.json`.
   - **After the move:** set times for counted posts ("Post at…"). Tumblr documents them only for its newer posting method, so test first.
   - Unblocks the "Remove legacy JSON submission backend" and PA redirect items.
@@ -223,6 +224,7 @@ These came out of the step-5 audit of the current codebase. They're not bugs to 
 
 ### Bugs (small, drop into next available PR)
 
+- **Unknown poems and profiles show the horse counter with an error on it.** A mistyped or hidden poem link renders `index.html`. Odd now that the counter isn't in the menu; give them a plain Not Found page. Found 2026-12-28.
 - **Two workers creating a brand-new database at once** can fail with "database is locked" (`db/conn.py`, switching on WAL). Found 2026-12-28 while testing 2.8 step 2. Fresh installs only; the live site is not affected.
 - ~~**Mark hidden poems on Admin → Cross-post**~~ — built 2026-12-27 (`sessions/2026-12-27-crosspost-hidden-label.md`). Hidden poems staying in the queue is **intended** (*Clover*): poet.horse is moderated separately from cross-posting. They now carry a label, ask before posting, and post without a link to the poem's page.
 

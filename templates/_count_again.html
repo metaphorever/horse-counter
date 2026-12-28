@@ -1,0 +1,5 @@
+{# What was typed in, so an expired count can be counted again without retyping it. #}
+  <input type="hidden" name="type" value="{{ active_tab }}">
+  {% for key in ('url', 'text', 'reply_url', 'reply_text') %}
+  {% if form[key] %}<input type="hidden" name="{{ key }}" value="{{ form[key] }}">{% endif %}
+  {% endfor %}

@@ -2669,3 +2669,67 @@ body.view-fancy .collection-chips .poem-horse { color: var(--bg); margin-inline:
 .admin-btn-sm             { font-size: 11px; padding: 2px 7px; }
 .admin-empty              { font: italic 14px Georgia,serif; color: #a08060; }
 .admin-missing            { font: italic 12px 'Courier Prime','Courier New',monospace; color: #a08060; }
+
+/* ── Horse counter: /count and /submissions (Phase 2.8) ── */
+.container.counter-wrap { width: 100%; max-width: 860px; }
+.box.counter { width: 100%; }
+.counter-intro { margin: -4px 0 14px; color: #6b5430; }
+.counter-status { margin: 0 0 14px; font: 13px 'Courier Prime','Courier New',monospace; color: #6b5430; }
+.counter-status a, .counter .sub-pages a, .repeat-note a { color: #4a6a1a; }
+.counter-off { color: #8a3a10; font-weight: 700; }
+.counter .tab textarea { min-height: 120px; }
+
+.count-result { display: flex; align-items: center; gap: 14px; margin: 22px 0 12px; }
+.count-number { font: 700 52px/1 'Playfair Display',Georgia,serif; font-variant-numeric: lining-nums; color: #4a6a1a; }
+.count-words  { font: 700 20px/1.3 'Playfair Display',Georgia,serif; color: #2d2316; }
+.count-words small { display: block; font: 13px 'Courier Prime','Courier New',monospace; color: #6b5430; }
+.count-result.none .count-number { color: #8a7050; }
+.count-post {
+  padding: 12px 14px; max-height: 400px; overflow-y: auto; overflow-wrap: anywhere; line-height: 1.9;
+  background: #fff9ee; border: 1px solid #d9c88f; border-radius: 2px;
+}
+.count-submit, .count-send { margin-top: 14px; padding: 16px; border-radius: 2px; background: #f0f5e8; border: 1px solid #a9c686; }
+.count-submit h2 { margin: 0 0 4px; font-size: 20px; }
+.count-submit p  { margin: 0 0 10px; color: #4d4128; }
+.count-submit a  { color: #4a6a1a; }
+
+.send-form .tag-section { margin: 0 0 12px; }
+.send-form .tag-section input[type="text"] { margin: 10px 0 0; }
+.send-form .tag-item { margin: 0; text-transform: none; letter-spacing: 0; font-weight: 400; padding: 4px 9px 4px 6px; }
+.send-form .tag-grid { gap: 6px; }
+.send-form .tag-item:has(input:checked) { background: #e2efd0; border-color: #6a8f3a; font-weight: 700; }
+.send-credit { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.send-credit label { flex: 1 1 200px; margin: 0; }
+.send-credit input[type="text"] { margin: 4px 0 12px; }
+.send-text, .send-review { margin: 0 0 12px; }
+.send-text > summary, .send-review > summary { cursor: pointer; padding: 4px 0; font: 13px 'Courier Prime','Courier New',monospace; color: #4a6a1a; }
+.send-review .sub-preview-content { margin: 6px 0 12px; overflow-wrap: anywhere; }
+.send-text textarea { margin-top: 4px; min-height: 0; height: 64px; }
+.send-text textarea[name="suf"] { height: 88px; }
+.send-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+/* The site-wide button[type=submit] rule would paint every one of these as the main button */
+.send-actions button.btn-sec { background: #f5e6c8; color: #4a3a1a; border: 1px solid #c4a96b; box-shadow: 2px 2px 0 #c4a96b; padding: 7px 12px; }
+.send-actions button.btn-sec:hover { background: #ede0b0; }
+.send-actions button.btn-reject { margin-left: auto; background: #fff0ef; color: #7a2020; border-color: #c46050; box-shadow: 2px 2px 0 #e8b0a8; }
+.send-actions button.btn-reject:hover { background: #ffe0de; }
+.send-actions button:active { box-shadow: none; }
+.send-actions button:disabled { opacity: .45; cursor: not-allowed; }
+
+.sub-views { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; border-bottom: 2px solid #c4a96b; }
+.sub-views a { padding: 7px 14px; font: 13px 'Courier Prime','Courier New',monospace; color: #6b5430; text-decoration: none; border-radius: 3px 3px 0 0; }
+.sub-views a:hover { background: #f0ead8; }
+.sub-views a.on { background: #c4a96b; color: #2d2316; font-weight: 700; }
+.sub-views span { opacity: .75; }
+.counter .sub-card-meta { margin-bottom: 8px; gap: 4px 12px; }
+.counter .sub-date { margin-left: auto; color: #6b5430; }
+.counter .sub-stat { color: #6b5430; }
+.sub-source { color: #4a6a1a; }
+.sub-snippet { margin: 0 0 8px; color: #4d4128; overflow-wrap: anywhere; }
+.sub-done { margin: 0 0 8px; color: #4d4128; }
+.sub-done a { color: #4a6a1a; }
+.sub-pages { display: flex; justify-content: space-between; }
+@media (max-width: 520px) {
+  .send-actions button { flex: 1 1 45%; }
+  .send-actions button.btn-reject { margin-left: 0; }
+  .counter .sub-date { margin-left: 0; }
+}

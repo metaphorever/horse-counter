@@ -1,0 +1,61 @@
+{# The form that sends one counted post. Used on /count and on each pending card of /submissions.
+   Needs: post, fields (form_fields), offered_tags, where ('count' or 'submissions'), form_open. #}
+<form class="send-form" method="post" action="{{ url_for('send_count_form') }}">
+  <input type="hidden" name="id" value="{{ post.id }}">
+  <input type="hidden" name="where" value="{{ where }}">
+  <input type="hidden" name="prefix_tags" value="{{ fields.prefix_tags }}">
+  {% if where == 'count' %}{% include '_count_again.html' %}{% endif %}
+
+  {% if post.post_data.is_fallback %}
+  <div class="msg warn">This will go out as a text post, not a reblog: Tumblr didn't give us what a reblog needs.</div>
+  {% endif %}
+
+  {% if where == 'submissions' %}
+  <details class="send-review"{% if form_open %} open{% endif %}>
+    <summary>Review and edit</summary>
+    <div class="sub-preview-content">{{ post.linked_html | safe }}</div>
+  {% endif %}
+
+  <div class="tag-section">
+    <div class="tag-section-head">Tags</div>
+    <div class="tag-grid">
+      {% for tag in offered_tags %}
+      <label class="tag-item"><input type="checkbox" name="tag_default" value="{{ tag }}"{% if tag in fields.tags_default %} checked{% endif %}><span>{{ tag }}</span></label>
+      {% endfor %}
+      {% for tag in optional_tags %}
+      <label class="tag-item"><input type="checkbox" name="tag_optional" value="{{ tag }}"{% if tag in fields.tags_optional %} checked{% endif %}><span>{{ tag }}</span></label>
+      {% endfor %}
+    </div>
+    <input type="text" name="tags_custom" value="{{ fields.tags_custom }}" autocomplete="off"
+           placeholder="More tags, separated by commas" aria-label="More tags, separated by commas">
+  </div>
+
+  {% if post.type != 'poem' %}
+  <div class="send-credit">
+    <label>Credit to <span class="opt">(optional)</span>
+      <input type="text" name="credit_name" value="{{ fields.credit_name }}" maxlength="60" autocomplete="off" placeholder="Name"></label>
+    <label>Their Tumblr <span class="opt">(optional)</span>
+      <input type="text" name="credit_tumblr" value="{{ fields.credit_tumblr }}" maxlength="33" autocomplete="off" placeholder="@blog"></label>
+  </div>
+  {% endif %}
+
+  <details class="send-text">
+    <summary>Edit the text around the post</summary>
+    <label>Count text <textarea name="pre">{{ fields.pre }}</textarea></label>
+    <label>Extra text <span class="opt">(optional)</span> <textarea name="mid">{{ fields.mid }}</textarea></label>
+    <label>Footer <textarea name="suf">{{ fields.suf }}</textarea></label>
+  </details>
+
+  {% if where == 'submissions' %}</details>{% endif %}
+
+  <div class="send-actions">
+    <button type="submit" name="action" value="queue" class="btn-primary"{% if not tumblr_auth %} disabled{% endif %}>Queue on Tumblr</button>
+    <button type="submit" name="action" value="post"  class="btn-sec"{% if not tumblr_auth %} disabled{% endif %}>Post now</button>
+    <button type="submit" name="action" value="draft" class="btn-sec"{% if not tumblr_auth %} disabled{% endif %}>Save as Tumblr draft</button>
+    {% if where == 'count' %}
+    <button type="submit" name="action" value="submit" class="btn-sec">Send to Submissions</button>
+    {% else %}
+    <button type="submit" formaction="{{ url_for('reject_submission') }}" class="btn-sec btn-reject">Reject</button>
+    {% endif %}
+  </div>
+</form>

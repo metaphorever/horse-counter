@@ -82,13 +82,15 @@ class SendResult:
     tumblr_post_id: str  = ''
 
 
-def _to_result(result, what: str) -> SendResult:
+def _to_result(result) -> SendResult:
     if _api_ok(result):
         response = result.get('response') or {}
         return SendResult(True, tumblr_post_id=str(response.get('id_string') or response.get('id') or ''))
     if result is None:
-        return SendResult(False, error=f"{what} API call failed. Response: {result}")
-    # Not a refusal (make_request returns None for those), and not a clear yes either
+        return SendResult(False, error="Couldn't reach Tumblr, or its login has run out.")
+    if result.get('refused'):
+        return SendResult(False, error=result['refused'])
+    # Neither a refusal nor a clear yes
     return SendResult(False, unclear=True, error=(
         "Tumblr didn't give a clear answer, so this may have posted. "
         "Check Tumblr before sending it again."))
@@ -159,7 +161,7 @@ def _create_reblog(
         'tags':       tags,
     }
     result = make_request(f'blog/{TUMBLR_BLOG_NAME}/post/reblog', 'POST', data)
-    return _to_result(result, 'Reblog')
+    return _to_result(result)
 
 
 def _create_text_post(
@@ -177,4 +179,4 @@ def _create_text_post(
         'tags':  tags,
     }
     result = make_request(f'blog/{TUMBLR_BLOG_NAME}/post', 'POST', data)
-    return _to_result(result, 'Text post')
+    return _to_result(result)

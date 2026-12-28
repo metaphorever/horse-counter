@@ -25,6 +25,17 @@ from config import (
 )
 
 
+def _refusal(r) -> str:
+    """Tumblr's reason for saying no, in one line."""
+    try:
+        answer = r.json()
+        error  = (answer.get('errors') or [{}])[0]
+        reason = error.get('detail') or error.get('title') or answer.get('meta', {}).get('msg')
+    except Exception:
+        reason = None
+    return f"Tumblr said no: {str(reason or 'no reason given')[:200].rstrip('.')} ({r.status_code})."
+
+
 class TumblrManager:
 
     def __init__(self):
@@ -134,7 +145,8 @@ class TumblrManager:
         data:     dict = None,
     ) -> Optional[dict]:
         """
-        Return Tumblr's answer, or None if it refused or we aren't connected.
+        Return Tumblr's answer, or None if we couldn't ask. A GET that Tumblr refuses is
+        None too; a refused POST returns {'refused': why}.
         A POST that Tumblr may have acted on without telling us returns
         {'no_answer': True}, so the caller doesn't blindly send it again.
         """
@@ -163,9 +175,11 @@ class TumblrManager:
                 return r.json()
 
             print(f"API {method} {endpoint} returned {r.status_code}: {r.text[:200]}")
-            if method != 'GET' and r.status_code >= 500:
+            if method == 'GET':
+                return None
+            if r.status_code >= 500:
                 return {'no_answer': True}
-            return None
+            return {'refused': _refusal(r)}
 
         except requests.exceptions.ConnectTimeout as e:
             print(f"API request never reached Tumblr: {e}")

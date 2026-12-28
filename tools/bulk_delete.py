@@ -7,7 +7,7 @@ and posts each to /admin/dictionary/delete on the target site.
 
 Usage:
     python tools/bulk_delete.py tools/short-names-deletions.txt
-    python tools/bulk_delete.py tools/short-names-deletions.txt --url https://yoursite.pythonanywhere.com
+    python tools/bulk_delete.py tools/short-names-deletions.txt --url https://poet.horse
     python tools/bulk_delete.py tools/short-names-deletions.txt --dry-run
 
 Auth:
@@ -35,7 +35,7 @@ import getpass
 import requests
 
 
-DEFAULT_URL = "https://horsecounterbot.pythonanywhere.com"
+DEFAULT_URL = "https://poet.horse"
 
 
 def load_names(path: str) -> list[str]:
