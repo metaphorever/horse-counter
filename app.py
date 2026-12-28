@@ -44,6 +44,7 @@ from flask import (
     render_template, flash, jsonify, make_response, get_template_attribute,
     send_from_directory, send_file, abort,
 )
+from markupsafe import escape
 from werkzeug.security import safe_join
 from functools import wraps
 from flask_limiter import Limiter
@@ -1641,7 +1642,7 @@ def _process_chain(post_data: dict, active_tab: str, form: dict, is_admin: bool 
         for i, part in enumerate(rendered_parts):
             if part['username']:
                 emoji = get_horse_emoji(part['username'])
-                parts.append(f'<p class="chain-username">{emoji} @{part["username"]}</p>')
+                parts.append(f'<p class="chain-username">{emoji} @{escape(part["username"])}</p>')
             parts.append(part['html'])
             if i < len(rendered_parts) - 1:
                 parts.append('<hr class="chain-sep">')
@@ -1650,7 +1651,7 @@ def _process_chain(post_data: dict, active_tab: str, form: dict, is_admin: bool 
         part = rendered_parts[0]
         if part['username']:
             emoji = get_horse_emoji(part['username'])
-            linked_html = f'<p class="chain-username">{emoji} @{part["username"]}</p>{part["html"]}'
+            linked_html = f'<p class="chain-username">{emoji} @{escape(part["username"])}</p>{part["html"]}'
         else:
             linked_html = part['html']
 
