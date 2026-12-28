@@ -317,3 +317,5 @@ CREATE TABLE IF NOT EXISTS counter_posts (
 );
 
 CREATE INDEX IF NOT EXISTS idx_counter_posts_status ON counter_posts(status, submitted_at DESC);
+CREATE INDEX IF NOT EXISTS idx_counter_posts_source ON counter_posts(source_post_id);
+CREATE INDEX IF NOT EXISTS idx_counter_posts_text   ON counter_posts(text_hash);

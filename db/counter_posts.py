@@ -78,16 +78,16 @@ def save_count(
     return post_id
 
 
-def submit_count(post_id: str, is_admin: bool, name: str, tumblr: str) -> bool:
+def submit_count(post_id: str, is_admin: bool, name: str, tumblr: str, edits: dict | None = None) -> bool:
     """Draft -> pending. True if it is on the list afterwards (a second click counts)."""
     now = time.time()
     with get_db() as conn:
         changed = conn.execute(
             """UPDATE counter_posts
                   SET status = 'pending', submitted_at = ?, is_admin = ?,
-                      submitter_name = ?, submitter_tumblr = ?
+                      submitter_name = ?, submitter_tumblr = ?, edits_json = ?
                 WHERE id = ? AND status = 'draft' AND created_at >= ?""",
-            (now, int(is_admin), name, tumblr, post_id, now - COUNT_TTL_SECONDS),
+            (now, int(is_admin), name, tumblr, json.dumps(edits) if edits else None, post_id, now - COUNT_TTL_SECONDS),
         ).rowcount
         if changed:
             return True
@@ -112,6 +112,49 @@ def list_pending() -> list[dict]:
             f"""SELECT * FROM counter_posts WHERE {_OPEN}
                 ORDER BY COALESCE(submitted_at, created_at) DESC""",
             (_stuck_before(),),
+        ).fetchall()
+    return [_as_dict(r) for r in rows]
+
+
+PAGE_SIZE = 50
+
+
+def list_done(status: str, page: int = 1) -> tuple[list[dict], bool]:
+    """One page of 'posted' or 'rejected' items, latest first, and whether there are more."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """SELECT * FROM counter_posts WHERE status = ?
+                ORDER BY COALESCE(resolved_at, submitted_at, created_at) DESC, id
+                LIMIT ? OFFSET ?""",
+            (status, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE),
+        ).fetchall()
+    return [_as_dict(r) for r in rows[:PAGE_SIZE]], len(rows) > PAGE_SIZE
+
+
+def count_waiting() -> int:
+    with get_db() as conn:
+        return conn.execute(
+            f"SELECT COUNT(*) FROM counter_posts WHERE {_OPEN}", (_stuck_before(),)
+        ).fetchone()[0]
+
+
+def count_done(status: str) -> int:
+    with get_db() as conn:
+        return conn.execute(
+            "SELECT COUNT(*) FROM counter_posts WHERE status = ?", (status,)
+        ).fetchone()[0]
+
+
+def find_repeats(post: dict) -> list[dict]:
+    """Other submissions or posts of the same Tumblr post, or of the same words. Latest first."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """SELECT * FROM counter_posts
+                WHERE id != ? AND status != 'draft'
+                  AND ((source_post_id != '' AND source_post_id = ?)
+                       OR (text_hash != '' AND text_hash = ?))
+                ORDER BY COALESCE(resolved_at, submitted_at, created_at) DESC LIMIT 3""",
+            (post['id'], post['source_post_id'], post['text_hash']),
         ).fetchall()
     return [_as_dict(r) for r in rows]
 
@@ -165,4 +208,25 @@ def reject_post(post_id: str) -> bool:
                    SET status = 'rejected', resolved_at = ?, sending_at = NULL, tumblr_action = NULL
                  WHERE id = ? AND {_OPEN}""",
             (time.time(), post_id, _stuck_before()),
+        ).rowcount == 1
+
+
+def restore_post(post_id: str) -> bool:
+    """Posted or rejected -> pending, so it can be sent (again)."""
+    with get_db() as conn:
+        return conn.execute(
+            """UPDATE counter_posts
+                  SET status = 'pending', submitted_at = COALESCE(submitted_at, ?),
+                      resolved_at = NULL, tumblr_action = NULL, tumblr_post_id = NULL
+                WHERE id = ? AND status IN ('posted', 'rejected')""",
+            (time.time(), post_id),
+        ).rowcount == 1
+
+
+def delete_post(post_id: str) -> bool:
+    """Forget a posted or rejected item. Doesn't touch Tumblr."""
+    with get_db() as conn:
+        return conn.execute(
+            "DELETE FROM counter_posts WHERE id = ? AND status IN ('posted', 'rejected')",
+            (post_id,),
         ).rowcount == 1

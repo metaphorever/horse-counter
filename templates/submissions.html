@@ -1,21 +1,22 @@
 {% extends "base.html" %}
 {% block title %}Submissions — Horse Counter{% endblock %}
+{% block flashes %}{% endblock %}
+{% block container_class %} counter-wrap{% endblock %}
 {% block content %}
 
-<div class="box">
-  <div class="nav-links">
-    <a href="/">← Back to counter</a>
-    <a href="/poetry">Poetry editor →</a>
-    <a href="/admin/dictionary">Dictionary →</a>
-  </div>
+<div class="box counter">
+  {% include 'admin_nav.html' %}
 
-  <h1>Pending Submissions</h1>
+  <h1>Counter Submissions</h1>
+  <p class="counter-status">
+    {% if tumblr_auth %}✓ Tumblr: <strong>{{ blog_name }}</strong>
+    {% else %}<span class="counter-off">Tumblr isn't connected, so nothing can be posted.</span> <a href="/auth">Connect</a>{% endif %}
+    · <a href="{{ url_for('count') }}">Count a post</a>
+  </p>
 
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-    <div class="msg {{ 'ok' if category == 'ok' else 'err' }}">{{ message }}</div>
-    {% endfor %}
-  {% endwith %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <div class="msg {{ 'ok' if category == 'ok' else 'err' }}" role="status">{{ message }}</div>
+  {% endfor %}
 
   {% if import_warning %}
   <div class="msg warn">
@@ -25,80 +26,72 @@
   </div>
   {% endif %}
 
-  {% if not submissions %}
-  <div class="msg ok">No pending submissions — all caught up!</div>
+  <nav class="sub-views" aria-label="Submissions">
+    {% for v, label in (('pending', 'Pending'), ('posted', 'Posted'), ('rejected', 'Rejected')) %}
+    <a href="{{ url_for('submissions', view=v) }}"{% if v == view %} class="on" aria-current="page"{% endif %}>{{ label }} <span>{{ counts[v] }}</span></a>
+    {% endfor %}
+  </nav>
+
+  {% if single %}
+  <p class="counter-status">Showing one item. <a href="{{ url_for('submissions', view=view) }}">Show all {{ view }}</a></p>
   {% endif %}
 
-  {% for sub in submissions %}
-  <div class="sub-card{% if sub.is_admin %} sub-admin{% endif %}">
+  {% if not cards %}
+  <div class="msg ok">{{ {'pending': 'No pending submissions. All caught up!', 'posted': 'Nothing posted yet.', 'rejected': 'Nothing rejected.'}[view] }}</div>
+  {% endif %}
 
-    <div class="sub-card-header">
-      <div class="sub-card-meta">
-        <span class="type-badge">{{ sub.type }}{% if sub.is_admin %} (admin){% endif %}</span>
-        {% if sub.type == 'poem' and sub.poem_title %}
-        <strong><em>{{ sub.poem_title }}</em></strong>
-        {% endif %}
-        <strong>{{ sub.horse_count }} horse{{ 's' if sub.horse_count != 1 else '' }}</strong>
-        {% if sub.stats %}
-        <span class="sub-stat">{{ sub.stats.horse_density }}% horse</span>
-        {% endif %}
-        <span class="sub-date">{{ sub.submitted_at | datefmt }}</span>
-        {% if sub.submitter_name or sub.submitter_tumblr %}
-        <span class="sub-author">—
-          {% if sub.submitter_tumblr %}
-            <a href="https://www.tumblr.com/{{ sub.submitter_tumblr }}" target="_blank">
-              {{ sub.submitter_name or ('@' + sub.submitter_tumblr) }}
-            </a>
-          {% else %}
-            {{ sub.submitter_name }}
-          {% endif %}
-        </span>
-        {% endif %}
-      </div>
-      <div class="sub-card-actions">
-        {% if sub.is_admin and tumblr_auth %}
-        <form method="post" action="/submissions/post" style="display:inline">
-          <input type="hidden" name="id" value="{{ sub.id }}">
-          <button type="submit" name="action" value="post"  class="btn-primary btn-fast">Post Now</button>
-          <button type="submit" name="action" value="queue" class="btn-sec btn-fast">Queue</button>
-          <button type="submit" name="action" value="draft" class="btn-sec btn-fast">Draft</button>
-        </form>
-        {% endif %}
-        <form method="post" action="/submissions/approve" style="display:inline">
-          <input type="hidden" name="id" value="{{ sub.id }}">
-          <button type="submit" class="btn-primary">Review &amp; post →</button>
-        </form>
-        <form method="post" action="/submissions/reject" style="display:inline"
-              onsubmit="return confirm('Reject this submission?')">
-          <input type="hidden" name="id" value="{{ sub.id }}">
-          <button type="submit" class="btn-sec btn-danger">Reject</button>
-        </form>
-      </div>
+  {% for card in cards %}
+  {% set post = card.post %}
+  <article class="sub-card{% if post.is_admin %} sub-admin{% endif %}" id="sub-{{ post.id }}">
+    <div class="sub-card-meta">
+      <strong>{{ post.horse_count }} horse{{ 's' if post.horse_count != 1 else '' }}</strong>
+      {% if post.stats %}<span class="sub-stat">{{ post.stats.horse_density }}% horse</span>{% endif %}
+      {% if post.poem_title %}<em>{{ post.poem_title }}</em>{% endif %}
+      {% if post.post_data.post_url %}
+      <a class="sub-source" href="{{ post.post_data.post_url }}" target="_blank" rel="noopener">{{ '@' + post.post_data.blog_name if post.post_data.blog_name else 'original post' }}</a>
+      {% else %}<span class="sub-stat">{{ 'poem' if post.type == 'poem' else 'pasted text' }}</span>{% endif %}
+      <span class="sub-author">
+        {%- if post.is_admin %}counted by you{% if post.submitter_name or post.submitter_tumblr %}, credit to {% endif %}
+        {%- elif post.submitter_name or post.submitter_tumblr %}from {% else %}from a visitor{% endif %}
+        {%- if post.submitter_tumblr %} <a href="https://www.tumblr.com/{{ post.submitter_tumblr }}" target="_blank" rel="noopener">{{ post.submitter_name or ('@' + post.submitter_tumblr) }}</a>
+        {%- elif post.submitter_name %} {{ post.submitter_name }}{% endif -%}
+      </span>
+      <span class="sub-date">{{ card.when }}</span>
     </div>
 
-    {% if sub.maybe_posted %}
-    <div class="msg warn">{{ maybe_posted_text }}</div>
+    {% if post.maybe_posted %}<div class="msg warn">{{ maybe_posted_text }}</div>{% endif %}
+    {% if card.error %}<div class="msg err" role="alert">{{ card.error }}</div>{% endif %}
+
+    {% if view == 'pending' %}
+      {% with repeats = card.repeats %}{% include '_repeat_warning.html' %}{% endwith %}
+      <div class="sub-snippet">{{ card.snippet }}</div>
+      {% with fields = card.fields, offered_tags = card.offered_tags, where = 'submissions', form_open = card.open %}
+      {% include '_count_form.html' %}
+      {% endwith %}
+    {% else %}
+      <p class="sub-done">{{ card.done }}{% if card.tumblr_url %} · <a href="{{ card.tumblr_url }}" target="_blank" rel="noopener">See it on Tumblr</a>{% endif %}</p>
+      <details class="send-review">
+        <summary>Preview</summary>
+        <div class="sub-preview-content">{{ post.linked_html | safe }}</div>
+      </details>
+      <form class="send-actions" method="post" action="{{ url_for('restore_submission') }}">
+        <input type="hidden" name="id" value="{{ post.id }}">
+        <input type="hidden" name="view" value="{{ view }}">
+        <button type="submit" class="btn-sec">Put back in pending</button>
+        <button type="submit" formaction="{{ url_for('delete_submission') }}" class="btn-sec btn-reject"
+                onclick="return confirm('Delete this from the list for good? Anything already on Tumblr stays there.')">Delete</button>
+      </form>
     {% endif %}
-
-    <details>
-      <summary class="sub-preview-toggle">Preview</summary>
-      <div class="sub-preview-content">
-        {{ sub.linked_html | safe }}
-      </div>
-      {% if not sub.is_admin and tumblr_auth %}
-      <div class="sub-fast-track">
-        <form method="post" action="/submissions/post" style="display:inline">
-          <input type="hidden" name="id" value="{{ sub.id }}">
-          <button type="submit" name="action" value="post"  class="btn-primary btn-fast">Post Now</button>
-          <button type="submit" name="action" value="queue" class="btn-sec btn-fast">Queue</button>
-          <button type="submit" name="action" value="draft" class="btn-sec btn-fast">Draft</button>
-        </form>
-      </div>
-      {% endif %}
-    </details>
-
-  </div>
+  </article>
   {% endfor %}
 
+  {% if page > 1 or more %}
+  <p class="sub-pages">
+    {% if page > 1 %}<a href="{{ url_for('submissions', view=view, page=page - 1) }}">← Newer</a>{% endif %}
+    {% if more %}<a href="{{ url_for('submissions', view=view, page=page + 1) }}">Older →</a>{% endif %}
+  </p>
+  {% endif %}
+
 </div>
+<script src="{{ url_for('static', filename='count-form.js') }}"></script>
 {% endblock %}

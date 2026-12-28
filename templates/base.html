@@ -44,7 +44,6 @@
         <a class="nav-item" href="{{ url_for('random_poem') }}">Random</a>
         <a class="nav-item" href="{{ url_for('poetry_editor') }}">Wrangle a Poem</a>
         <a class="nav-item" href="{{ url_for('pasture') }}">Pasture</a>
-        <a class="nav-item" href="{{ url_for('count') }}">Count Horses</a>
       </div>
 
       <div class="nav-right">
@@ -65,12 +64,13 @@
           <div class="nav-group" data-nav-group>
             <button class="nav-item nav-item-btn"
                     aria-expanded="false" aria-haspopup="true">
-              Admin{% if unread_feedback_count %}<span class="nav-badge-count" title="Unread feedback">{{ unread_feedback_count }}</span>{% endif %}
+              Admin{% if unread_feedback_count + waiting_count %}<span class="nav-badge-count" title="{{ unread_feedback_count }} unread feedback, {{ waiting_count }} counter submissions waiting">{{ unread_feedback_count + waiting_count }}</span>{% endif %}
               <span class="nav-caret" aria-hidden="true">&#x25BE;</span>
             </button>
             <div class="nav-sub nav-sub-right" role="menu">
               <a class="nav-sub-item" href="/admin/poem-queue"      role="menuitem">Queue</a>
               <a class="nav-sub-item" href="/admin/crosspost-queue" role="menuitem">Cross-post</a>
+              <a class="nav-sub-item" href="/submissions"           role="menuitem">Submissions{% if waiting_count %} <span class="nav-badge-count">{{ waiting_count }}</span>{% endif %}</a>
               <a class="nav-sub-item" href="/admin/reports"         role="menuitem">Reports</a>
               <a class="nav-sub-item" href="/admin/feedback"        role="menuitem">Feedback{% if unread_feedback_count %} <span class="nav-badge-count">{{ unread_feedback_count }}</span>{% endif %}</a>
               <a class="nav-sub-item" href="/admin/hidden-poems"    role="menuitem">Hidden</a>
@@ -129,11 +129,11 @@
 <div class="fence"></div>
 
 <div class="container{% block container_class %}{% endblock %}">
-  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% block flashes %}{% with messages = get_flashed_messages(with_categories=true) %}
     {% for cat, msg in messages %}
       <div class="flash flash-{{ cat }}">{{ msg }}</div>
     {% endfor %}
-  {% endwith %}
+  {% endwith %}{% endblock %}
   {% block content %}{% endblock %}
 </div>
 

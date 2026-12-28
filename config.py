@@ -74,8 +74,9 @@ POST_PREFIX_SINGLE = "<p><b>This post contains {count} horse{plural} ({density}%
 POST_PREFIX_MULTI  = "<p><b>These posts contain {count} horse{plural} ({density}% of the post)</b></p>"
 POST_SUFFIX = (
     "<p><small>Posts are selected by humans, processed automatically and queued "
-    "to post. Click the link for more information about each horse. You can send "
-    "a link or text to be counted to my ask box.</small></p>"
+    "to post. Click the links for more information about each horse. You can "
+    "submit a link or text to be counted to my ask box or via DM or submit it via "
+    "<a href=\"https://www.poet.horse/count\">the counter on poet.horse</a></small></p>"
 )
 
 

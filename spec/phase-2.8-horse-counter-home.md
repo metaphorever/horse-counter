@@ -89,6 +89,11 @@ This is an ordinary page load each time, not a script-driven page: simpler to ma
   pending", with a link to the earlier one. It matches the same Tumblr post, or the same text reached through a
   different reblog. It warns and never blocks. It knows nothing about posts made from PythonAnywhere.
 
+**As built (step 3, 2026-12-28):** the credit has its own two boxes, and the "Submitted by" line and its tags are
+added at sending, so changing the name changes both. Buttons work with the review folded away and still send any
+edits. Pressing Enter in a text box doesn't send. Both pages post to `/count/send`. Reject no longer asks, because it
+can be undone; Delete does. *Claude's calls.*
+
 ### Dashboard numbers
 
 At the top of `/submissions`, and in small type beside the Tumblr status on `/count`:
@@ -181,7 +186,7 @@ One PR per step. Each is tried locally with Tumblr calls faked; nothing posts fo
    and alone.
 2. ✅ **Storage** (live 2026-12-28, #161). The table, the import, the claim, the one send function. Screens look the same. Test the import on
    a normal file, an empty one, a damaged one, and with two starts at once.
-3. **Screens.** Admin count page, submissions page with history, waiting count, repeat warning, footer, menus, sitemap.
+3. 🟡 **Screens** (built 2026-12-28, not live yet). Admin count page, submissions page with history, waiting count, repeat warning, footer, menus, sitemap.
    Remove `/queue`, `/submissions/approve`, `/submissions/post` and `review.html`.
 4. **Tumblr.** The connection fix, then the read-only queue check (Clover runs one command on the server; it prints field
    names and counts, no post text), then the dashboard numbers.
