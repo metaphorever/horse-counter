@@ -2,7 +2,7 @@
 
 **Model:** Opus · **Effort:** high *(new render subsystem + new template surface + two connector rewires; the card design itself needs live iteration with Clover)*
 **Depends on:** Playwright + Chromium on the VPS — ✅ **verified working 2026-06-18**; Phase 2.2 (crosspost queue), Phase 2.3 (crosspost composition)
-**Status:** 🟡 DRAFT — specced 2026-08-11, amended same day; **revisited 2026-12-27 against the current code (see the next section, which wins where it differs from the text below)**. Not yet built.
+**Status:** ✅ **Built, live and verified by Clover 2026-12-27.** Specced 2026-08-11, amended same day; **revisited 2026-12-27 against the current code (see the next section, which wins where it differs from the text below)**.
 **Ships:** every published poem gets a rendered card, generated once at publish and stored as static files; **Bluesky** crossposts carry the image instead of a text sample; poems gain a **download** link to a print-quality PNG; the card doubles as the site's first `og:image`. Backfill covers the existing published corpus.
 
 **Scope amendment (2026-08-11, Clover):** Tumblr photo posts are **out** — Tumblr keeps its
