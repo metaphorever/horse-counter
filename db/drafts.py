@@ -1,9 +1,8 @@
 """
 db/drafts.py — Per-user SQLite draft CRUD helpers.
 
-Distinct from queue_handler.py save_draft/load_draft which are ephemeral
-file-based drafts for the Tumblr submission queue (Phase 1.13). These are
-persistent user-named drafts introduced in Phase 1.27.
+Poem drafts: persistent, named by the user (Phase 1.27). Unsent horse counts
+are also called drafts, but live in db/counter_posts.py.
 """
 
 import json

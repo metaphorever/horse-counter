@@ -14,6 +14,7 @@ tumblr_tokens.json
 drafts.json
 pasture.json
 submissions.json
+submissions.json.imported*
 
 # Horse dictionary — large file, not committed
 data/horses.json.gz

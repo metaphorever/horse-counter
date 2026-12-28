@@ -3,7 +3,6 @@ config.py - Central configuration for Horse Counter
 All env vars and constants live here. Never import from app.py.
 """
 
-import json
 import os
 import hashlib
 import secrets
@@ -48,7 +47,7 @@ def check_pin(pin: str) -> bool:
 # ── File paths ────────────────────────────────────────────────────────────────
 BASE_DIR       = os.path.dirname(os.path.abspath(__file__))
 TOKEN_FILE     = os.path.join(BASE_DIR, 'tumblr_tokens.json')
-DRAFTS_FILE    = os.path.join(BASE_DIR, 'drafts.json')
+# Old submissions list, moved into the database at startup by counter_import.py
 SUBMISSIONS_FILE = os.path.join(BASE_DIR, 'submissions.json')
 
 # Dictionary: try new rich format first, fall back to legacy compressed format
@@ -66,8 +65,9 @@ HOWARDTHESIS_DIR = os.environ.get(
 # ── Session ───────────────────────────────────────────────────────────────────
 SESSION_LIFETIME_SECONDS = 86400  # 24 hours
 
-# ── Draft cache ───────────────────────────────────────────────────────────────
-DRAFT_TTL_SECONDS = 3600  # drafts expire after 1 hour
+# ── Horse counter ─────────────────────────────────────────────────────────────
+COUNT_TTL_SECONDS     = 7 * 86400  # a count nobody submits or posts is deleted after 7 days
+SENDING_STUCK_SECONDS = 300        # a send unfinished after 5 minutes may or may not have posted
 
 # ── Post templates ────────────────────────────────────────────────────────────
 POST_PREFIX_SINGLE = "<p><b>This post contains {count} horse{plural} ({density}% of the post)</b></p>"
@@ -141,26 +141,3 @@ def build_default_tags(count: int, density: float = 0.0) -> list[str]:
         t = t.replace('{density}', str(density))
         tags.append(t)
     return tags
-
-
-# ── Shared JSON file I/O ──────────────────────────────────────────────────────
-
-def read_json_file(path: str, default=None):
-    """Read JSON from path; return default on missing file or parse error."""
-    if not os.path.exists(path):
-        return default
-    try:
-        with open(path) as f:
-            return json.load(f)
-    except Exception:
-        return default
-
-
-def write_json_file(path: str, data, label: str = ''):
-    """Write data as JSON to path; log on error."""
-    try:
-        with open(path, 'w') as f:
-            json.dump(data, f)
-    except Exception as e:
-        tag = f'[{label}] ' if label else ''
-        print(f"{tag}write error: {e}")

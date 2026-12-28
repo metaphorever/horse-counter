@@ -1,7 +1,7 @@
 # Phase 2.8 — Horse counter, moved home
 
 **Model:** Opus · **Effort:** high *(data move, live posting to Tumblr, and a hand-over from the old site)*
-**Status:** Specced 2026-12-27. Build step 1 is live (#159). Clover has made the product decisions below and
+**Status:** Specced 2026-12-27. Build step 1 is live (#159); step 2 is built, not deployed. Clover has made the product decisions below and
 ok'd the design ("Your specs look good").
 **Ships:** Clover counts, queues and manages submissions entirely on poet.horse, and the PythonAnywhere copy
 becomes a redirect.
@@ -134,14 +134,15 @@ that table holds poems.
 | `edits_json` | edited text and tags, so a failed send loses nothing |
 | `source_post_id`, `text_hash` | for the repeat warning |
 | `is_admin`, `submitter_name`, `submitter_tumblr` | who sent it |
-| `created_at`, `submitted_at`, `resolved_at` | times |
-| `tumblr_action`, `tumblr_post_id` | queue, post or draft, and Tumblr's id for it |
+| `created_at`, `submitted_at`, `sending_at`, `resolved_at` | times (`sending_at` added in step 2: when the send started) |
+| `tumblr_action`, `tumblr_post_id` | queue, post or draft, and Tumblr's id for it. `opened` = an old `approved` item (added in step 2) |
 
 - **Expiry.** A count nobody sends is a `draft` and is deleted after **7 days** (now 1 hour). Pending, posted
   and rejected items never expire.
 - **No double posts.** Sending first claims the row (`UPDATE … SET status='sending' WHERE id=? AND status IN
   ('draft','pending')`) and goes ahead only if that changed a row. A refusal puts it back. A row stuck in `sending`
-  for 5 minutes shows in Pending marked "may have posted: check Tumblr".
+  for 5 minutes shows in Pending marked "may have posted: check Tumblr". The same goes for a send that gets no clear
+  answer (a timeout or a Tumblr server error): it is not a refusal, so it isn't put straight back (added in step 2).
 - **One send function**, used by `/count` and `/submissions`, builds the text and tags. It replaces the three
   near-copies in `/queue`, `/submissions/approve` and `/submissions/post`, which fixes items 4 and 5 above.
 - `submit_post()` stays: poem cross-posting uses it too.
@@ -178,10 +179,10 @@ One PR per step. Each is tried locally with Tumblr calls faked; nothing posts fo
 
 1. ✅ **Clean pasted text** (live 2026-12-27, #159). Escape post text when building the count, and clean items already saved. Small, ships first
    and alone.
-2. **Storage.** The table, the import, the claim, the one send function. Screens look the same. Test the import on
+2. **Storage** (built 2026-12-28, not deployed). The table, the import, the claim, the one send function. Screens look the same. Test the import on
    a normal file, an empty one, a damaged one, and with two starts at once.
 3. **Screens.** Admin count page, submissions page with history, waiting count, repeat warning, footer, menus, sitemap.
-   Remove `submissions.py`, `/queue`, `/submissions/approve`, `/submissions/post` and `review.html`.
+   Remove `/queue`, `/submissions/approve`, `/submissions/post` and `review.html`.
 4. **Tumblr.** The connection fix, then the read-only queue check (Clover runs one command on the server; it prints field
    names and counts, no post text), then the dashboard numbers.
 5. **Clover's live test**, below.

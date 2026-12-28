@@ -5,8 +5,7 @@ A submission is a 1:1 link to a row in the `poems` table whose status is
 'submitted'. When an admin approves, the poem flips to 'published' and the
 submission row records who reviewed it and when.
 
-This module is poem-only. The legacy url/text counter submissions still
-live in submissions.py / submissions.json and are not affected by this.
+This module is poem-only. Horse counter submissions are in db/counter_posts.py.
 """
 
 import time

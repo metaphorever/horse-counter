@@ -26,19 +26,19 @@
 
   <form method="post" action="/queue">
     <input type="hidden" name="id" value="{{ draft_id }}">
-    <input type="hidden" name="prefix_tags" value="{{ prefix_tags or '' }}">
+    <input type="hidden" name="prefix_tags" value="{{ fields.prefix_tags }}">
 
     <label>Count text:</label>
-    <textarea name="pre">{{ pre }}</textarea>
+    <textarea name="pre">{{ fields.pre }}</textarea>
 
     <label>Post content (with horse links):</label>
     <div class="content-preview">{{ content|safe }}</div>
 
     <label>Extra text <span class="opt">(optional)</span>:</label>
-    <textarea name="mid">{{ mid or '' }}</textarea>
+    <textarea name="mid">{{ fields.mid }}</textarea>
 
     <label>Footer:</label>
-    <textarea name="suf">{{ suf }}</textarea>
+    <textarea name="suf">{{ fields.suf }}</textarea>
 
     {# ── Tags ── #}
     <label>Tags:</label>
@@ -47,7 +47,8 @@
       <div class="tag-grid">
         {% for tag in default_tags %}
         <label class="tag-item">
-          <input type="checkbox" name="tag_default" value="{{ tag }}" checked>
+          <input type="checkbox" name="tag_default" value="{{ tag }}"
+                 {% if tag in fields.tags_default %}checked{% endif %}>
           <span>{{ tag }}</span>
         </label>
         {% endfor %}
@@ -60,7 +61,7 @@
         {% for tag in optional_tags %}
         <label class="tag-item">
           <input type="checkbox" name="tag_optional" value="{{ tag }}"
-                 {% if auto_check_tags and tag in auto_check_tags %}checked{% endif %}>
+                 {% if tag in fields.tags_optional %}checked{% endif %}>
           <span>{{ tag }}</span>
         </label>
         {% endfor %}
@@ -71,7 +72,7 @@
       <div class="tag-section-head">Custom / usernames</div>
       <input type="text" name="tags_custom"
              placeholder="Comma-separated extra tags"
-             value="{{ custom_tags or '' }}">
+             value="{{ fields.tags_custom }}">
     </div>
 
     {# ── Actions ── #}
@@ -88,18 +89,5 @@
 
   </form>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  const preview = document.querySelector('.content-preview');
-  if (preview) {
-    const charCount = (preview.textContent || '').trim().length;
-    if (charCount > 2500) {
-      const cb = document.querySelector('input[value="long post"]');
-      if (cb && !cb.checked) cb.checked = true;
-    }
-  }
-});
-</script>
 
 {% endblock %}

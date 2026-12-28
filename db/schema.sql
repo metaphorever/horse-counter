@@ -282,3 +282,38 @@ CREATE TABLE IF NOT EXISTS feedback (
 );
 
 CREATE INDEX IF NOT EXISTS idx_feedback_created ON feedback(created_at DESC);
+
+-- ── Horse counter: counts and submissions ────────────────────────────────────
+-- One row per counted post (Phase 2.8). Not poems: those are in `submissions` above.
+-- Helpers in db/counter_posts.py.
+-- status: 'draft'    counted, not submitted; deleted after config.COUNT_TTL_SECONDS
+--         'pending'  waiting for Clover on /submissions
+--         'sending'  claimed by a send that hasn't finished (since sending_at)
+--         'posted'   Tumblr accepted it (tumblr_action says how)
+--         'rejected'
+CREATE TABLE IF NOT EXISTS counter_posts (
+    id               TEXT    PRIMARY KEY,               -- random; old submissions kept theirs
+    status           TEXT    NOT NULL DEFAULT 'draft',
+    type             TEXT    NOT NULL,                  -- 'url' | 'text' | 'poem' (old items only)
+    post_data_json   TEXT    NOT NULL DEFAULT '{}',     -- the post as fetched, see post_builder.py
+    linked_html      TEXT    NOT NULL DEFAULT '',
+    stats_json       TEXT    NOT NULL DEFAULT '{}',
+    famous_tags_json TEXT    NOT NULL DEFAULT '[]',
+    horse_count      INTEGER NOT NULL DEFAULT 0,
+    edits_json       TEXT,                              -- review form as last sent; NULL = never edited
+    source_post_id   TEXT    NOT NULL DEFAULT '',       -- the Tumblr post counted
+    text_hash        TEXT    NOT NULL DEFAULT '',       -- same words reached another way
+    is_admin         INTEGER NOT NULL DEFAULT 0,
+    submitter_name   TEXT    NOT NULL DEFAULT '',
+    submitter_tumblr TEXT    NOT NULL DEFAULT '',
+    created_at       REAL    NOT NULL,
+    submitted_at     REAL,                              -- NULL = never submitted
+    sending_at       REAL,
+    resolved_at      REAL,                              -- posted or rejected; NULL on old items
+    tumblr_action    TEXT,                              -- 'queue' | 'post' | 'draft' | 'opened'
+                                                        -- 'opened' = old item opened for review,
+                                                        -- may not have been posted
+    tumblr_post_id   TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_counter_posts_status ON counter_posts(status, submitted_at DESC);

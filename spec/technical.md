@@ -203,14 +203,14 @@ These are decisions or omissions made in code without being formally documented 
 | bs4 deliberately out of `requirements.txt` | post_builder.py, scraper.py | Documented above; decisions log |
 | Schema migrations are unversioned, run every boot | db/seed.py | Open design question — revisit before Phase 2 |
 | Poem visibility via short-code obscurity (not perms) | app.py:1407 | Decisions log — explicit MVP choice |
-| Dual submission backends: legacy JSON + new SQLite | submissions.py, poem_submissions.py | Open design question — consolidate before 1.8 |
+| ~~Dual submission backends: legacy JSON + new SQLite~~ | ~~submissions.py~~ | **Resolved 2.8 step 2** — counter submissions are in SQLite (`counter_posts`) |
 | ~~View-mode fallback chain runs client-side~~ | ~~poem.html JS~~ | **Resolved Phase 1.12** — resolution moved server-side (cookie + DB pref → `body` class), no JS dependency |
 | Datamuse calls have no graceful degradation | poetry.py | Open design question — handle API outage + rate limiting |
 | `poems.lines_json` schema comment is outdated vs code | db/schema.sql:36 | Bug — fix the comment in a follow-up |
 | Clerk role and PIN admin are independent | app.py:122 (`_is_admin`) | Open design question — needs role-management UI for self-serve admin |
 | Admin PIN logout has no UI affordance | app.py:230 | Bug — add logout link to admin nav |
 | Tumblr OAuth tokens stored unencrypted on disk | auth.py:56 | Decisions log — acceptable for hobby-tier risk; revisit if scope grows |
-| Draft TTL silently expires after 1 hour | queue_handler.py:33 | Decisions log — known UX; auto-save planned but unspecced |
+| ~~Draft TTL silently expires after 1 hour~~ | ~~queue_handler.py~~ | **Resolved 2.8 step 2** — unsent counts last 7 days (`COUNT_TTL_SECONDS`) |
 | Dictionary load failure is silent | matcher.py:57 | Decisions log — add startup health check before Phase 2 |
 | Legacy utility files still in repo root | scraper.py, build_db.py, etc. | Decisions log — move to `scripts/` directory in a separate cleanup PR |
 | `poem_store.py` is dead code (pre-SQLite layer) | poem_store.py | Decisions log — delete in cleanup PR |

@@ -17,6 +17,14 @@
     {% endfor %}
   {% endwith %}
 
+  {% if import_warning %}
+  <div class="msg warn">
+    <strong>The old submissions couldn't be moved into the database, so they are missing from this list.</strong>
+    Nothing was lost: <code>submissions.json</code> is unchanged on the server. New submissions work as usual.<br>
+    Reason: {{ import_warning }}
+  </div>
+  {% endif %}
+
   {% if not submissions %}
   <div class="msg ok">No pending submissions — all caught up!</div>
   {% endif %}
@@ -67,6 +75,10 @@
         </form>
       </div>
     </div>
+
+    {% if sub.maybe_posted %}
+    <div class="msg warn">{{ maybe_posted_text }}</div>
+    {% endif %}
 
     <details>
       <summary class="sub-preview-toggle">Preview</summary>
