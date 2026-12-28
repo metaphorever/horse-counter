@@ -218,7 +218,7 @@ These came out of the step-5 audit of the current codebase. They're not bugs to 
 
 ### Bugs (small, drop into next available PR)
 
-- **Mark hidden poems on Admin → Cross-post** (Clover, 2026-12-27). Hidden poems staying in the queue is **intended**: Clover moderates poet.horse separately from cross-posting. They only need a clear label, so none gets posted by mistake. Decide with it: a hidden poem has no public card or page, so its Bluesky post is the text version and its link leads to Not Found, and the page wrongly says its picture is on the way.
+- ~~**Mark hidden poems on Admin → Cross-post**~~ — built 2026-12-27 (`sessions/2026-12-27-crosspost-hidden-label.md`). Hidden poems staying in the queue is **intended** (*Clover*): poet.horse is moderated separately from cross-posting. They now carry a label, ask before posting, and post without a link to the poem's page.
 
 - ~~**Tag links on poem pages don't filter Browse.**~~ ✅ **Fixed 2026-12-27 (#152), verified live by Clover** (`sessions/2026-12-27-small-fixes.md`). `templates/poem.html` links tags as `/browse?tag=<slug>`, but `browse()` reads `request.args.getlist('tags')`, so a tag click shows the unfiltered list. Fix: link `?tags=<slug>`. Found 2026-12-18 (robots.txt session).
 - ~~**Fancy-view print: horse names print grey, and the title shadow prints.**~~ ✅ **Fixed 2026-11-10** (2.5.1 close-out, PR #130; print preview verified by Clover). Found by Clover in the 2.5.1 live test, 2026-09-15. Both predated 2.5.1.

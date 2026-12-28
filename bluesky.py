@@ -11,6 +11,7 @@ Two shapes of post:
     description (alt text), since that is the only copy a screen reader can read.
   * Without one: byline hook + as much of the poem as fits the 300-char limit
     (whole-horse truncation) + hashtags + an external link card to the permalink.
+    A poem hidden on the site has no public page, so it gets no link card.
 A Bluesky post can hold pictures or a link card, not both. Adult poems carry a
 self-label either way.
 """
@@ -184,6 +185,8 @@ class BlueskyManager:
                     aspect_ratio=models.AppBskyEmbedDefs.AspectRatio(
                         width=image_size[0], height=image_size[1]) if image_size else None,
                 )])
+            elif not link_url:
+                embed = None
             else:
                 embed = models.AppBskyEmbedExternal.Main(
                     external=models.AppBskyEmbedExternal.External(

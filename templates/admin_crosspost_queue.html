@@ -20,6 +20,7 @@
 .cq-status .pending { color: #9a8a5a; }
 .cq-image { margin: 0 0 12px; font-size: 13px; color: #7a6a3a; }
 .cq-image img { display: block; max-width: 260px; max-height: 320px; margin-top: 6px; border: 1px solid #d4c490; }
+.cq-hidden { margin: 0 0 12px; padding: 8px 12px; font-size: 13px; color: #7a2218; background: #fbe6e0; border: 1px solid #b03a2a; border-radius: 4px; }
 .cq-none { font-size: 13px; color: #9a6a2a; font-style: italic; }
 </style>
 
@@ -56,7 +57,12 @@
   {% endif %}
 
   {% for item in items %}
+  {% set hidden = item.status != 'published' %}
   <div class="cq-card">
+
+    {% if hidden %}
+    <div class="cq-hidden"><strong>Hidden on poet.horse.</strong> You can still cross-post it. The post won't link to the poem's page.</div>
+    {% endif %}
 
     <div class="cq-card-head">
       <div class="cq-card-meta">
@@ -86,8 +92,10 @@
     {% if item.bluesky_status != 'posted' %}
     <div class="cq-image">
       {% if item.has_card %}
-      Bluesky picture:
-      <a href="/p/{{ item.short_code }}/card.jpg" target="_blank"><img src="/p/{{ item.short_code }}/card.jpg?v={{ item.card_version }}" loading="lazy" alt="Image card for this poem"></a>
+      {# Loads only on click: the queue can be dozens of poems long. #}
+      <a class="cq-show" href="/p/{{ item.short_code }}/card.jpg?v={{ item.card_version }}" target="_blank">Show Bluesky picture</a>
+      {% elif hidden %}
+      <span class="cq-none">Hidden poems have no picture, so Bluesky would get the text version.</span>
       {% else %}
       <span class="cq-none">No picture yet, so Bluesky would get the text version. A new poem's picture takes a few seconds: reload to check.</span>
       {% endif %}
@@ -96,7 +104,8 @@
 
     <div class="cq-actions">
       {% if tumblr_connected or bluesky_connected %}
-      <form method="post" action="/admin/crosspost-queue/{{ item.cq_id }}/dispatch">
+      <form method="post" action="/admin/crosspost-queue/{{ item.cq_id }}/dispatch"
+            {% if hidden %}onsubmit="return confirm('This poem is hidden on poet.horse. Cross-post it anyway?')"{% endif %}>
         <button type="submit" class="btn-primary">
           {% if item.tumblr_status == 'failed' or item.bluesky_status == 'failed' %}Retry Crosspost{% else %}Crosspost{% endif %}
         </button>
@@ -118,4 +127,19 @@
   {% endfor %}
 
 </div>
+
+<script>
+// First click swaps the link's text for the picture; after that it opens full size in a new tab.
+document.querySelectorAll('.cq-show').forEach(function (link) {
+  link.addEventListener('click', function (e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    var img = new Image();
+    img.alt = 'Image card for this poem. Opens full size.';
+    img.onerror = function () { link.textContent = "The picture didn't load. Click to open it in a new tab."; };
+    img.src = link.href;
+    link.replaceChildren(img);
+  }, { once: true });
+});
+</script>
 {% endblock %}
