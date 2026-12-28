@@ -349,7 +349,7 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - **Before build step 2:** Clover reads the spec's "Storage" and "Moving the old submissions" (*Claude proposed*).
   - ~~**Next: 2.8 build step 1**~~ Done, below.
 - **2026-12-27: 2.8 build step 1 done, live (#159)** (`sessions/2026-12-27-phase-2.8-build-step-1.md`): post text in the counter is escaped, and saved counts are cleaned when loaded.
-  - **Hold:** Clover submits a count containing `<b>hello</b>` (it shows as typed on `/submissions`) and counts a normal Tumblr post.
+  - Clover confirmed live: HTML tags show as text, not rendered. **Still open:** a normal Tumblr post counts and looks as usual.
   - **Next: 2.8 build step 2, storage** · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**

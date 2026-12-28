@@ -85,7 +85,7 @@ VPS provisioning, SQLite schema, short-code permalinks, Clerk auth, localStorage
   - *Clover decisions:* the footer links to the counting tool (no page per count); the post format stays, with new footer wording; Tumblr's own queue; admins queue or post straight from the count result and are ready for the next one; dashboard numbers (queued, scheduled, days of runway); a waiting count and a repeat warning.
   - *Claude proposed, not yet read by Clover:* one SQLite table for counts and submissions, imported automatically from the JSON file; unsent counts last 7 days; the retirement order.
   - No hard deadline: Clover keeps the PythonAnywhere queue empty and can extend its expiry indefinitely, by hand.
-  - **Build step 1, clean pasted text, live 2026-12-27 (#159)** (`sessions/2026-12-27-phase-2.8-build-step-1.md`). Clover's live check is still open.
+  - **Build step 1, clean pasted text, live 2026-12-27 (#159)** (`sessions/2026-12-27-phase-2.8-build-step-1.md`). Clover confirmed live that tags show as text; a normal Tumblr post is still to be checked.
   - **Next: build step 2, storage**, after Clover reads the spec's Storage sections.
   - **After the move:** set times for counted posts ("Post at…"). Tumblr documents them only for its newer posting method, so test first.
   - Unblocks the "Remove legacy JSON submission backend" and PA redirect items.
