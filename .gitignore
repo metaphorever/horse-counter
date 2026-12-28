@@ -7,7 +7,7 @@ venv/
 .venv/
 
 # Secrets & tokens — never commit these
-tumblr_tokens.json
+tumblr_tokens.json*
 .env.local
 
 # Runtime state — generated at runtime, not source files

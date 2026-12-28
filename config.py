@@ -12,7 +12,7 @@ TUMBLR_CONSUMER_KEY    = os.environ.get('TUMBLR_CONSUMER_KEY', '')
 TUMBLR_CONSUMER_SECRET = os.environ.get('TUMBLR_CONSUMER_SECRET', '')
 TUMBLR_REDIRECT_URI    = os.environ.get(
     'TUMBLR_REDIRECT_URI',
-    'https://horsecounterbot.pythonanywhere.com/callback'
+    'https://poet.horse/callback'
 )
 TUMBLR_BLOG_NAME       = os.environ.get('TUMBLR_BLOG_NAME', 'counting-horses')
 
@@ -25,7 +25,7 @@ BLUESKY_APP_PASSWORD = os.environ.get('BLUESKY_APP_PASSWORD', '')
 
 # ── App security ──────────────────────────────────────────────────────────────
 # SECRET_KEY: used for Flask session signing.
-# On PythonAnywhere set this as a stable env var so sessions survive restarts.
+# Set it in the server's .env, so sessions survive restarts.
 SECRET_KEY = os.environ.get('SECRET_KEY', secrets.token_hex(32))
 
 # PINS: comma-separated SHA-256 hashes of allowed PINs.

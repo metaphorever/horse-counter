@@ -2,8 +2,8 @@
 auth.py - Tumblr OAuth2 PKCE authentication
 
 Handles token storage, refresh, and API requests.
-Tokens are persisted to TOKEN_FILE (JSON on disk) so they survive
-PythonAnywhere worker restarts.
+Tokens are kept in TOKEN_FILE (JSON on disk), so they survive restarts and
+both gunicorn workers can use them.
 """
 
 import base64
@@ -12,6 +12,7 @@ import json
 import os
 import secrets
 import time
+from contextlib import contextmanager
 from typing import Optional, Tuple
 
 import requests
@@ -23,6 +24,22 @@ from config import (
     TUMBLR_REDIRECT_URI,
     TOKEN_FILE,
 )
+
+try:
+    import fcntl
+except ImportError:      # Windows: no lock, one person testing
+    fcntl = None
+
+
+@contextmanager
+def _token_lock():
+    """Only one worker at a time may change the login."""
+    if fcntl is None:
+        yield
+        return
+    with open(TOKEN_FILE + '.lock', 'w') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
 
 
 def _refusal(r) -> str:
@@ -37,104 +54,114 @@ def _refusal(r) -> str:
 
 
 class TumblrManager:
+    """
+    One per gunicorn worker. The workers share one login through TOKEN_FILE: Tumblr may
+    retire the old refresh token each time it issues a new one, so only one worker
+    refreshes at a time, and the others pick up the result from the file.
+    """
 
     def __init__(self):
-        self.access_token:      Optional[str] = None
-        self.refresh_token:     Optional[str] = None
-        self.token_expires_at:  float         = 0
-        self.authenticated:     bool          = False
-        self._load_tokens()
+        self.access_token:     str   = ''
+        self.refresh_token:    str   = ''
+        self.token_expires_at: float = 0
+        self._connected:       bool  = False
+        self._refused_token:   str   = ''    # a refresh token Tumblr turned down
+        self._check_login()
+
+    @property
+    def authenticated(self) -> bool:
+        """We have a login that Tumblr hasn't turned down."""
+        if not self._connected:
+            self._load_tokens()    # another worker may have reconnected since
+        return self._connected
 
     # ── Token persistence ─────────────────────────────────────────────────────
 
-    def _load_tokens(self):
+    def _load_tokens(self) -> None:
+        """Use the login in TOKEN_FILE, unless it is the one Tumblr turned down."""
         try:
-            if not os.path.exists(TOKEN_FILE):
-                return
             with open(TOKEN_FILE) as f:
                 tokens = json.load(f)
-            self.access_token     = tokens.get('access_token', '')
-            self.refresh_token    = tokens.get('refresh_token', '')
-            self.token_expires_at = tokens.get('expires_at', 0)
-
-            if time.time() > self.token_expires_at:
-                self._refresh()
-            elif self.access_token:
-                self._test_auth()
+        except FileNotFoundError:
+            return
         except Exception as e:
             print(f"Token load error: {e}")
+            return
+        access, refresh = tokens.get('access_token') or '', tokens.get('refresh_token') or ''
+        if not access or (refresh and refresh == self._refused_token):
+            return
+        if (tokens.get('expires_at') or 0) < self.token_expires_at:
+            return    # ours is newer: saving it must have failed
+        self.access_token     = access
+        self.refresh_token    = refresh
+        self.token_expires_at = tokens.get('expires_at') or 0
+        self._connected       = True
 
-    def _save_tokens(
-        self,
-        access_token:  str,
-        refresh_token: Optional[str] = None,
-        expires_in:    int           = 3600,
-    ):
+    def _save_tokens(self, access_token: str, refresh_token: str, expires_in: int) -> None:
+        """Call inside _token_lock()."""
+        self.access_token     = access_token
+        self.refresh_token    = refresh_token or self.refresh_token
+        self.token_expires_at = time.time() + expires_in
+        self._connected       = True
+        tmp = TOKEN_FILE + '.tmp'
         try:
-            expires_at = time.time() + expires_in
-            tokens = {
-                'access_token':  access_token,
-                'refresh_token': refresh_token or self.refresh_token,
-                'expires_at':    expires_at,
-            }
-            with open(TOKEN_FILE, 'w') as f:
-                json.dump(tokens, f)
-
-            self.access_token     = access_token
-            if refresh_token:
-                self.refresh_token = refresh_token
-            self.token_expires_at = expires_at
-            self._test_auth()
+            # Swapped in whole, so another worker never reads half a file
+            with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as f:
+                json.dump({
+                    'access_token':  self.access_token,
+                    'refresh_token': self.refresh_token,
+                    'expires_at':    self.token_expires_at,
+                }, f)
+            os.replace(tmp, TOKEN_FILE)
         except Exception as e:
             print(f"Token save error: {e}")
 
     # ── Token refresh ─────────────────────────────────────────────────────────
 
     def _refresh(self) -> bool:
-        if not self.refresh_token:
-            self.authenticated = False
-            return False
-        try:
-            r = requests.post(
-                'https://api.tumblr.com/v2/oauth2/token',
-                data={
-                    'grant_type':    'refresh_token',
-                    'refresh_token': self.refresh_token,
-                    'client_id':     TUMBLR_CONSUMER_KEY,
-                    'client_secret': TUMBLR_CONSUMER_SECRET,
-                },
-                timeout=10,
-            )
-            if r.status_code == 200:
-                d = r.json()
-                self._save_tokens(
-                    d.get('access_token'),
-                    d.get('refresh_token'),
-                    d.get('expires_in', 3600),
-                )
+        """
+        Get a fresh access token, from the file if another worker already has one.
+        False if we couldn't. Only a clear no from Tumblr disconnects us: a timeout or
+        an outage leaves the login as it is, to try again next time.
+        """
+        with _token_lock():
+            old = self.access_token
+            self._load_tokens()
+            if self.access_token != old and time.time() < self.token_expires_at - 300:
                 return True
-        except Exception as e:
-            print(f"Token refresh error: {e}")
-        self.authenticated = False
-        return False
-
-    def _test_auth(self) -> bool:
-        try:
-            r = requests.get(
-                'https://api.tumblr.com/v2/user/info',
-                headers={'Authorization': f'Bearer {self.access_token}'},
-                timeout=10,
-            )
-            if r.status_code == 401:
-                if self._refresh():
-                    return self._test_auth()
-                self.authenticated = False
+            if not self.refresh_token:
+                self._connected = False
                 return False
-            self.authenticated = (r.status_code == 200)
-            return self.authenticated
-        except Exception:
-            self.authenticated = False
+            try:
+                r = requests.post(
+                    'https://api.tumblr.com/v2/oauth2/token',
+                    data={
+                        'grant_type':    'refresh_token',
+                        'refresh_token': self.refresh_token,
+                        'client_id':     TUMBLR_CONSUMER_KEY,
+                        'client_secret': TUMBLR_CONSUMER_SECRET,
+                    },
+                    timeout=10,
+                )
+                d = r.json() if r.status_code == 200 else {}
+            except Exception as e:
+                print(f"Token refresh error: {e}")
+                return False
+            if d.get('access_token'):
+                self._save_tokens(
+                    d['access_token'], d.get('refresh_token'), d.get('expires_in') or 3600)
+                return True
+            print(f"Token refresh returned {r.status_code}")
+            if r.status_code in (400, 401):
+                self._refused_token = self.refresh_token
+                self._connected = False
             return False
+
+    def _check_login(self) -> None:
+        """At startup: find out now, not at the first post, if Tumblr has dropped the login."""
+        self._load_tokens()
+        if self._connected:
+            self.make_request('user/info')
 
     # ── API request ───────────────────────────────────────────────────────────
 
@@ -143,6 +170,7 @@ class TumblrManager:
         endpoint: str,
         method:   str  = 'GET',
         data:     dict = None,
+        _retry:   bool = True,
     ) -> Optional[dict]:
         """
         Return Tumblr's answer, or None if we couldn't ask. A GET that Tumblr refuses is
@@ -156,6 +184,8 @@ class TumblrManager:
         # Proactively refresh if token expires within 5 minutes
         if time.time() > self.token_expires_at - 300:
             self._refresh()
+            if not self._connected:
+                return None
 
         try:
             headers = {'Authorization': f'Bearer {self.access_token}'}
@@ -167,8 +197,8 @@ class TumblrManager:
                 r = requests.post(url, headers=headers, json=data, timeout=10)
 
             if r.status_code == 401:
-                if self._refresh():
-                    return self.make_request(endpoint, method, data)
+                if _retry and self._refresh():
+                    return self.make_request(endpoint, method, data, _retry=False)
                 return None
 
             if r.status_code in (200, 201):
@@ -253,7 +283,9 @@ class TumblrManager:
 
     def complete_auth(self, code: str, code_verifier: str) -> bool:
         access, refresh, expires_in = self.exchange_code(code, code_verifier)
-        if access:
+        if not access:
+            return False
+        with _token_lock():
             self._save_tokens(access, refresh, expires_in)
-            return self.authenticated
-        return False
+        self.make_request('user/info')
+        return self.authenticated
