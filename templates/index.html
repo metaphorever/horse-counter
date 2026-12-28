@@ -14,6 +14,7 @@
     {% else %}<span class="counter-off">Tumblr isn't connected, so nothing can be posted.</span> <a href="/auth">Connect</a>{% endif %}
     · <a href="{{ url_for('submissions') }}">Submissions{% if waiting_count %} ({{ waiting_count }} waiting){% endif %}</a>
   </p>
+  {% include '_queue_numbers.html' %}
   {% endif %}
 
   {% for category, message in get_flashed_messages(with_categories=true) %}

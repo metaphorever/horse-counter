@@ -167,6 +167,7 @@ from db.counter_posts import (
 )
 from counter_import import import_old_submissions, import_warning
 from counter_send import ACTION_LABELS, MAYBE_POSTED, default_fields, form_fields, send_count
+from tumblr_queue import note_queued, queue_line
 
 # ── Horse tile appearance (mirrors JS in poetry.html / poem_permalink.html) ───
 
@@ -1729,6 +1730,8 @@ def send_count_form():
         outcome, message = 'refused', "That button wasn't recognised, so nothing was sent."
 
     if outcome == 'sent':
+        if action == 'queue':
+            note_queued()
         flash(f'✓ {message[0].upper()}{message[1:]}: {_describe(post)}', 'ok')
     elif outcome == 'refused' and post:
         if where == 'submissions':
@@ -1979,6 +1982,15 @@ def _submissions_page(failed_id: str = None, failed_fields: dict = None, failed_
         import_warning=import_warning(),
         maybe_posted_text=MAYBE_POSTED,
     )
+
+
+@app.route('/submissions/queue-numbers')
+@login_required
+def tumblr_queue_numbers():
+    """Fetched after the page has loaded, so a slow Tumblr doesn't hold it up."""
+    if not tumblr.authenticated:
+        return jsonify({'line': "Tumblr isn't connected."})
+    return jsonify({'line': queue_line(tumblr, refresh='refresh' in request.args)})
 
 
 @app.route('/submissions/reject', methods=['POST'])

@@ -89,7 +89,8 @@ VPS provisioning, SQLite schema, short-code permalinks, Clerk auth, localStorage
   - **Build step 2, storage, live 2026-12-28 (#161)** (`sessions/2026-12-28-phase-2.8-build-step-2.md`). Clover's live test passed. Counts and submissions are in the `counter_posts` table; `submissions.json` moves itself in at startup; one send function; nothing posts twice; a submission stays pending until Tumblr accepts it.
   - **Next: build step 3, screens.**
   - **Build step 3, screens, live 2026-12-28 (#163)** (`sessions/2026-12-28-phase-2.8-build-step-3.md`). Clover's quick check passed.
-  - **Build step 4, Tumblr, part 1 built 2026-12-28** (`sessions/2026-12-28-phase-2.8-build-step-4a.md`): the connection fix and `tools/check_tumblr_queue.py`. Clover runs the check on the server; its answer decides how part 2, the dashboard numbers, works. Then the full live test and retiring PythonAnywhere.
+  - **Build step 4, Tumblr, part 1 built 2026-12-28** (`sessions/2026-12-28-phase-2.8-build-step-4a.md`): the connection fix and a read-only queue check. Live (#164); Clover ran the check.
+  - **Part 2, the dashboard numbers, built 2026-12-28** (`sessions/2026-12-28-phase-2.8-build-step-4b.md`). Not live yet. Then the full live test and retiring PythonAnywhere.
   - **When 2.8 closes:** remove `counter_import.py`, and on the server delete `submissions.json.imported` and the leftover `drafts.json`.
   - **After the move:** set times for counted posts ("Post at…"). Tumblr documents them only for its newer posting method, so test first.
   - Unblocks the "Remove legacy JSON submission backend" and PA redirect items.

@@ -360,9 +360,11 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
 - **2026-12-28: 2.8 build step 3, screens, built** (`sessions/2026-12-28-phase-2.8-build-step-3.md`). **Live (#163), and Clover's quick check passed the same day.**
   - Admins queue or post straight from the count; `/submissions` has Pending, Posted and Rejected, a repeat warning, and a waiting count on the Admin menu. The counter is out of the public menu and sitemap; counted posts have the new footer.
   - One form (`templates/_count_form.html`) and one route (`/count/send`) serve both pages.
-- **2026-12-28: 2.8 build step 4, part 1, built** (`sessions/2026-12-28-phase-2.8-build-step-4a.md`). Not deployed yet.
+- **2026-12-28: 2.8 build step 4, part 1, built** (`sessions/2026-12-28-phase-2.8-build-step-4a.md`). Live (#164).
   - `auth.py`: the two workers take turns refreshing the Tumblr login (lock file) and share the result through `tumblr_tokens.json`; an outage no longer disconnects a worker.
-  - **Next: deploy, Clover runs `python -m tools.check_tumblr_queue` on the server, then part 2, the dashboard numbers** · Opus · high.
+- **2026-12-28: 2.8 build step 4, part 2, built** (`sessions/2026-12-28-phase-2.8-build-step-4b.md`). Not deployed yet.
+  - `/count` and `/submissions` show admins "N queued · N scheduled · about N days of runway" (`tumblr_queue.py`). Scheduled posts don't count towards the runway.
+  - **Next: deploy, then Clover's full live test (step 5 in the spec), then retire PythonAnywhere** · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).

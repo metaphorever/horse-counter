@@ -2676,6 +2676,8 @@ body.view-fancy .collection-chips .poem-horse { color: var(--bg); margin-inline:
 .counter-intro { margin: -4px 0 14px; color: #6b5430; }
 .counter-status { margin: 0 0 14px; font: 13px 'Courier Prime','Courier New',monospace; color: #6b5430; }
 .counter-status a, .counter .sub-pages a, .repeat-note a { color: #4a6a1a; }
+.queue-numbers { margin-top: -8px; }
+.queue-numbers button { padding: 0; font: inherit; color: #4a6a1a; background: none; border: 0; box-shadow: none; text-decoration: underline; cursor: pointer; }
 .counter-off { color: #8a3a10; font-weight: 700; }
 .counter .tab textarea { min-height: 120px; }
 
