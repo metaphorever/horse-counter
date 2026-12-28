@@ -1,8 +1,8 @@
 # Phase 2.8 — Horse counter, moved home
 
 **Model:** Opus · **Effort:** high *(data move, live posting to Tumblr, and a hand-over from the old site)*
-**Status:** Specced 2026-12-27. Build step 1 is live (#159). Clover has made the product decisions below; the design marked
-*Claude proposed* still needs Clover's read before step 2.
+**Status:** Specced 2026-12-27. Build step 1 is live (#159). Clover has made the product decisions below and
+ok'd the design ("Your specs look good").
 **Ships:** Clover counts, queues and manages submissions entirely on poet.horse, and the PythonAnywhere copy
 becomes a redirect.
 
@@ -28,7 +28,7 @@ becomes a redirect.
 | No bulk actions | Claude proposed; Clover didn't pick it |
 | Not in the public menu; Clerk admin; Clover approves everything | Clover (2026-12-27, earlier session) |
 | History with "put back in pending"; items leave the list only once posted | Claude proposed; told to Clover as included, no objection |
-| Table design, import, saved counts lasting 7 days, button names, order of retirement | **Claude proposed, not yet read by Clover** |
+| Table design, import, saved counts lasting 7 days, button names, order of retirement | Claude proposed, Clover ok'd (2026-12-27) |
 
 ## What the code does today
 
@@ -179,7 +179,7 @@ One PR per step. Each is tried locally with Tumblr calls faked; nothing posts fo
 1. ✅ **Clean pasted text** (live 2026-12-27, #159). Escape post text when building the count, and clean items already saved. Small, ships first
    and alone.
 2. **Storage.** The table, the import, the claim, the one send function. Screens look the same. Test the import on
-   a normal file, an empty one, a damaged one, and with two starts at once. *Needs Clover's read of "Storage" first.*
+   a normal file, an empty one, a damaged one, and with two starts at once.
 3. **Screens.** Admin count page, submissions page with history, waiting count, repeat warning, footer, menus, sitemap.
    Remove `submissions.py`, `/queue`, `/submissions/approve`, `/submissions/post` and `review.html`.
 4. **Tumblr.** The connection fix, then the read-only queue check (Clover runs one command on the server; it prints field
