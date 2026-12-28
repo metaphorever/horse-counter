@@ -2892,7 +2892,9 @@ def _build_crosspost(item: dict) -> tuple[str, str]:
                                author_url=author_url,
                                inspired_by_text=inspired_text,
                                inspired_by_url=inspired_url)
-    suf  = build_poem_suffix(short_code, author_name, author_url)
+    # A hidden poem has no public page, so its post doesn't link to one.
+    suf  = build_poem_suffix(short_code if item['status'] == 'published' else '',
+                             author_name, author_url)
     body = build_post_body(pre, linked_html, '', suf)
 
     # Splice the poet's own site tags between the identity tags and the trailing
@@ -2986,7 +2988,8 @@ def _build_bluesky_post(item: dict) -> dict:
                 self_label = mapped
                 break
 
-    link_url = f'https://poet.horse/p/{short_code}'
+    # Hidden poems have no public page to link to, and no card.
+    link_url = f'https://poet.horse/p/{short_code}' if item['status'] == 'published' else ''
     image = {}
     image_path = card_file(item, 'jpg')
     if image_path:

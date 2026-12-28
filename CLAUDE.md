@@ -340,7 +340,7 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - **Live (#155).** Clover: "The new titles looks good"; new poems get their card by themselves.
 - **2026-12-27: 2.7 step 4, Bluesky images, built** (`sessions/2026-12-27-phase-2.7-bluesky-images.md`). Posts carry the card with the whole poem as its description, and the link in the text. No card = the old text post. Cross-post shows each poem's picture.
   - Live (#156).
-- **2026-12-27: Cross-post page: hidden label, pictures on click** (`sessions/2026-12-27-crosspost-hidden-label.md`). Hidden poems stay in the queue on purpose; they carry a label and ask before posting.
+- **2026-12-27: Cross-post page: hidden label, pictures on click** (`sessions/2026-12-27-crosspost-hidden-label.md`). Hidden poems stay in the queue on purpose; they carry a label, ask before posting, and post without a link to the poem's page.
   - **Next: Clover cross-posts one poem and checks it on Bluesky, then close 2.7** · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**

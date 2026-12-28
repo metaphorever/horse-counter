@@ -57,11 +57,11 @@
   {% endif %}
 
   {% for item in items %}
-  {% set hidden = item.status == 'hidden' %}
+  {% set hidden = item.status != 'published' %}
   <div class="cq-card">
 
     {% if hidden %}
-    <div class="cq-hidden"><strong>Hidden on poet.horse.</strong> You can still cross-post it, but the poem's link in the post will lead to a Not Found page.</div>
+    <div class="cq-hidden"><strong>Hidden on poet.horse.</strong> You can still cross-post it. The post won't link to the poem's page.</div>
     {% endif %}
 
     <div class="cq-card-head">
