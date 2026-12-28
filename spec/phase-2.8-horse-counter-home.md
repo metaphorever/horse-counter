@@ -1,7 +1,7 @@
 # Phase 2.8 — Horse counter, moved home
 
 **Model:** Opus · **Effort:** high *(data move, live posting to Tumblr, and a hand-over from the old site)*
-**Status:** Specced 2026-12-27. No code yet. Clover has made the product decisions below; the design marked
+**Status:** Specced 2026-12-27. Build step 1 is live (#159). Clover has made the product decisions below; the design marked
 *Claude proposed* still needs Clover's read before step 2.
 **Ships:** Clover counts, queues and manages submissions entirely on poet.horse, and the PythonAnywhere copy
 becomes a redirect.
@@ -176,7 +176,7 @@ counts again.
 
 One PR per step. Each is tried locally with Tumblr calls faked; nothing posts for real until Clover's live test.
 
-1. **Clean pasted text.** Escape post text when building the count, and clean items already saved. Small, ships first
+1. ✅ **Clean pasted text** (live 2026-12-27, #159). Escape post text when building the count, and clean items already saved. Small, ships first
    and alone.
 2. **Storage.** The table, the import, the claim, the one send function. Screens look the same. Test the import on
    a normal file, an empty one, a damaged one, and with two starts at once. *Needs Clover's read of "Storage" first.*
