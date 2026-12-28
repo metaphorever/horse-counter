@@ -351,11 +351,12 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
 - **2026-12-27: 2.8 build step 1 done, live (#159)** (`sessions/2026-12-27-phase-2.8-build-step-1.md`): post text in the counter is escaped, and saved counts are cleaned when loaded.
   - Clover confirmed live: HTML tags show as text, and normal posts look the same. No open holds.
   - ~~**Next: 2.8 build step 2**~~ Built, below.
-- **2026-12-28: 2.8 build step 2, storage, built** (`sessions/2026-12-28-phase-2.8-build-step-2.md`). Not deployed yet.
+- **2026-12-28: 2.8 build step 2, storage, built** (`sessions/2026-12-28-phase-2.8-build-step-2.md`).
   - `counter_posts` table (`db/counter_posts.py`) replaces `submissions.json` and the counter's `drafts.json`; `submissions.py` is gone. `counter_import.py` moves the old file in at startup and renames it to `submissions.json.imported`.
   - All counted posts go out through `send_count()` in `counter_send.py`, which claims the row first. A refusal puts it back with the edits kept; no clear answer holds it for 5 minutes, then lists it as "may have posted".
   - Screens are the same, apart from the import warning and the "may have posted" note. Quick posts now get the automatic tags, and chains say "These posts contain".
-  - **Next: Clover's live test (in the log), then 2.8 build step 3, screens** · Opus · high.
+  - **Live (#161), and Clover's live test passed the same day** (`sessions/2026-12-28-phase-2.8-step-2-live-test.md`): all 16 waiting submissions moved across. No open holds.
+  - **Next: 2.8 build step 3, screens** · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).

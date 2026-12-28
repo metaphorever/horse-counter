@@ -1,7 +1,7 @@
 # Phase 2.8 — Horse counter, moved home
 
 **Model:** Opus · **Effort:** high *(data move, live posting to Tumblr, and a hand-over from the old site)*
-**Status:** Specced 2026-12-27. Build step 1 is live (#159); step 2 is built, not deployed. Clover has made the product decisions below and
+**Status:** Specced 2026-12-27. Build steps 1 (#159) and 2 (#161) are live. Clover has made the product decisions below and
 ok'd the design ("Your specs look good").
 **Ships:** Clover counts, queues and manages submissions entirely on poet.horse, and the PythonAnywhere copy
 becomes a redirect.
@@ -179,7 +179,7 @@ One PR per step. Each is tried locally with Tumblr calls faked; nothing posts fo
 
 1. ✅ **Clean pasted text** (live 2026-12-27, #159). Escape post text when building the count, and clean items already saved. Small, ships first
    and alone.
-2. **Storage** (built 2026-12-28, not deployed). The table, the import, the claim, the one send function. Screens look the same. Test the import on
+2. ✅ **Storage** (live 2026-12-28, #161). The table, the import, the claim, the one send function. Screens look the same. Test the import on
    a normal file, an empty one, a damaged one, and with two starts at once.
 3. **Screens.** Admin count page, submissions page with history, waiting count, repeat warning, footer, menus, sitemap.
    Remove `/queue`, `/submissions/approve`, `/submissions/post` and `review.html`.
