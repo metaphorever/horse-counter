@@ -362,9 +362,9 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - One form (`templates/_count_form.html`) and one route (`/count/send`) serve both pages.
 - **2026-12-28: 2.8 build step 4, part 1, built** (`sessions/2026-12-28-phase-2.8-build-step-4a.md`). Live (#164).
   - `auth.py`: the two workers take turns refreshing the Tumblr login (lock file) and share the result through `tumblr_tokens.json`; an outage no longer disconnects a worker.
-- **2026-12-28: 2.8 build step 4, part 2, built** (`sessions/2026-12-28-phase-2.8-build-step-4b.md`). Not deployed yet.
+- **2026-12-28: 2.8 build step 4, part 2, built** (`sessions/2026-12-28-phase-2.8-build-step-4b.md`). Live (#165). Clover's live tests 1–7 passed the same day.
   - `/count` and `/submissions` show admins "N queued · N scheduled · about N days of runway" (`tumblr_queue.py`). Scheduled posts don't count towards the runway.
-  - **Next: deploy, then Clover's full live test (step 5 in the spec), then retire PythonAnywhere** · Opus · high.
+  - **Next: live test 8 on 2026-12-29 (Tumblr still connected?), about a week of use only on poet.horse, then retire PythonAnywhere** · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).
