@@ -2022,7 +2022,7 @@ def auth():
             horses_loaded=dictionary.loaded,
             active_tab='url',
             form={},
-            error='TUMBLR_CONSUMER_KEY not set — add it in PythonAnywhere environment variables',
+            error="TUMBLR_CONSUMER_KEY isn't set. Add it to .env on the server and restart.",
         )
     session.permanent = True
     auth_url = tumblr.get_auth_url()

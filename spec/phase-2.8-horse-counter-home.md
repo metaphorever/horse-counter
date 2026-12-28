@@ -175,6 +175,9 @@ counts again.
 - Before refreshing, take a file lock and re-read `tumblr_tokens.json`. If the other worker has already refreshed, use
   that. Write to a temporary file and swap it in.
 - A worker that thinks it is disconnected re-reads the file before saying so.
+- **Added while building (2026-12-28):** a timeout or outage no longer counts as being disconnected; only a clear no from
+  Tumblr does. Before, one bad moment lasted until a restart. A request answered "login expired" is retried once,
+  not forever.
 - The fallback callback in `config.py` becomes `https://poet.horse/callback`, and messages stop mentioning
   PythonAnywhere.
 
@@ -186,9 +189,9 @@ One PR per step. Each is tried locally with Tumblr calls faked; nothing posts fo
    and alone.
 2. ✅ **Storage** (live 2026-12-28, #161). The table, the import, the claim, the one send function. Screens look the same. Test the import on
    a normal file, an empty one, a damaged one, and with two starts at once.
-3. 🟡 **Screens** (built 2026-12-28, not live yet). Admin count page, submissions page with history, waiting count, repeat warning, footer, menus, sitemap.
+3. ✅ **Screens** (live 2026-12-28, #163). Admin count page, submissions page with history, waiting count, repeat warning, footer, menus, sitemap.
    Remove `/queue`, `/submissions/approve`, `/submissions/post` and `review.html`.
-4. **Tumblr.** The connection fix, then the read-only queue check (Clover runs one command on the server; it prints field
+4. 🟡 **Tumblr** (connection fix and queue check built 2026-12-28; the numbers wait for the check). The connection fix, then the read-only queue check (Clover runs one command on the server; it prints field
    names and counts, no post text), then the dashboard numbers.
 5. **Clover's live test**, below.
 6. **Retire PythonAnywhere**, below. 2.8 closes after this.
