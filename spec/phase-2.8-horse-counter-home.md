@@ -109,7 +109,15 @@ Tumblr's API documents no queue count and no way to read the posts-per-day setti
 - Fetched after the page has loaded, so a slow Tumblr doesn't hold it up. Kept for 10 minutes, with a refresh link.
   If Tumblr doesn't answer, show the last numbers and their age.
 
-> **Uncertain:** whether `/posts/queue` returns `queued_state` and `scheduled_publish_time`; the docs describe them for
+**Settled by the check on the server (2026-12-28):** 185 posts, and every one has `queued_state` and
+`scheduled_publish_time`, so Clover types nothing. `blog/info` also has a `queue` number, but it counts queued and
+scheduled together. **Runway ignores scheduled posts:** the last of the 185 is planned for 25 December 2027, about a
+year out, while the queue itself is much shorter.
+
+**As built** (`tumblr_queue.py`): `blog/info` first, then the queue pages five at a time, so a worker isn't held for
+long. If any page fails, the last full numbers stay, with their age. A post queued from here adds one straight away.
+
+> ~~**Uncertain:**~~ Settled above. Was: whether `/posts/queue` returns `queued_state` and `scheduled_publish_time`; the docs describe them for
 > single posts only · a read-only check on the server in step 4 settles it.
 
 ### The post footer
@@ -191,7 +199,7 @@ One PR per step. Each is tried locally with Tumblr calls faked; nothing posts fo
    a normal file, an empty one, a damaged one, and with two starts at once.
 3. ✅ **Screens** (live 2026-12-28, #163). Admin count page, submissions page with history, waiting count, repeat warning, footer, menus, sitemap.
    Remove `/queue`, `/submissions/approve`, `/submissions/post` and `review.html`.
-4. 🟡 **Tumblr** (connection fix and queue check built 2026-12-28; the numbers wait for the check). The connection fix, then the read-only queue check (Clover runs one command on the server; it prints field
+4. 🟡 **Tumblr** (connection fix live 2026-12-28, #164; queue check run the same day; numbers built, not live yet). The connection fix, then the read-only queue check (Clover runs one command on the server; it prints field
    names and counts, no post text), then the dashboard numbers.
 5. **Clover's live test**, below.
 6. **Retire PythonAnywhere**, below. 2.8 closes after this.

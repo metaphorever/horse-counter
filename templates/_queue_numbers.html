@@ -1,0 +1,6 @@
+{# Filled in by count-form.js once the page has loaded. #}
+{% if tumblr_auth %}
+<p class="counter-status queue-numbers" data-url="{{ url_for('tumblr_queue_numbers') }}" hidden>
+  <span aria-live="polite">Checking the Tumblr queue…</span> <button type="button" hidden>Refresh</button>
+</p>
+{% endif %}
