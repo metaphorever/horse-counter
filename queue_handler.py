@@ -1,9 +1,8 @@
 """
-queue_handler.py - Draft persistence and posting to Tumblr
+queue_handler.py - Building post bodies and posting to Tumblr
 
-Drafts are stored in DRAFTS_FILE (JSON on disk) so they survive
-PythonAnywhere worker restarts. Each draft has a TTL; expired drafts
-are pruned on each write.
+Counted posts go through counter_send.py, which calls send_post().
+Poem cross-posts call submit_post().
 
 Posting strategy:
 - Normal reblog:  POST /blog/{blog}/post/reblog  (legacy v1 endpoint, still works)
@@ -11,54 +10,10 @@ Posting strategy:
 - Text-only post: POST /blog/{blog}/post          (for ask replies / standalone)
 """
 
-import secrets
-import time
-from typing import Optional, Dict, Any
+from dataclasses import dataclass
+from typing import Dict, Any
 
-from config import DRAFTS_FILE, DRAFT_TTL_SECONDS, TUMBLR_BLOG_NAME, read_json_file, write_json_file
-from matcher import clean_count_html
-
-
-# ── Draft storage ─────────────────────────────────────────────────────────────
-
-def _read_drafts() -> Dict[str, Any]:
-    return read_json_file(DRAFTS_FILE, {})
-
-
-def _write_drafts(drafts: Dict[str, Any]):
-    now = time.time()
-    pruned = {k: v for k, v in drafts.items() if v.get('expires', 0) > now}
-    write_json_file(DRAFTS_FILE, pruned, 'drafts')
-
-
-def save_draft(payload: Dict[str, Any]) -> str:
-    """Store a draft and return its ID."""
-    drafts = _read_drafts()
-    draft_id = secrets.token_urlsafe(16)
-    drafts[draft_id] = {
-        **payload,
-        'expires': time.time() + DRAFT_TTL_SECONDS,
-    }
-    _write_drafts(drafts)
-    return draft_id
-
-
-def load_draft(draft_id: str) -> Optional[Dict[str, Any]]:
-    """Return draft if it exists and hasn't expired, else None."""
-    drafts = _read_drafts()
-    draft = drafts.get(draft_id)
-    if not draft:
-        return None
-    if draft.get('expires', 0) < time.time():
-        return None
-    # Drafts saved before 2026-12-27 may hold raw visitor text
-    return {**draft, 'linked_html': clean_count_html(draft.get('linked_html', ''))}
-
-
-def delete_draft(draft_id: str):
-    drafts = _read_drafts()
-    drafts.pop(draft_id, None)
-    _write_drafts(drafts)
+from config import TUMBLR_BLOG_NAME
 
 
 # ── Tag assembly ──────────────────────────────────────────────────────────────
@@ -69,14 +24,19 @@ def assemble_tags(
     custom_tags:   str,
     seo_tags:      list = None,
 ) -> str:
-    """Combine all tag sources into a comma-separated string."""
+    """Combine all tag sources into a comma-separated string, dropping repeats."""
     tags = list(default_tags) + list(optional_tags)
     if custom_tags:
         extras = [t.strip() for t in custom_tags.split(',') if t.strip()]
         tags.extend(extras)
     if seo_tags:
         tags.extend(seo_tags)
-    return ','.join(tags)
+    seen, unique = set(), []
+    for tag in tags:
+        if tag.lower() not in seen:
+            seen.add(tag.lower())
+            unique.append(tag)
+    return ','.join(unique)
 
 
 # ── HTML assembly ─────────────────────────────────────────────────────────────
@@ -114,6 +74,26 @@ def _api_ok(result) -> bool:
     return False
 
 
+@dataclass
+class SendResult:
+    ok:             bool
+    error:          str  = ''
+    unclear:        bool = False   # no clear answer: Tumblr may have posted it
+    tumblr_post_id: str  = ''
+
+
+def _to_result(result, what: str) -> SendResult:
+    if _api_ok(result):
+        response = result.get('response') or {}
+        return SendResult(True, tumblr_post_id=str(response.get('id_string') or response.get('id') or ''))
+    if result is None:
+        return SendResult(False, error=f"{what} API call failed. Response: {result}")
+    # Not a refusal (make_request returns None for those), and not a clear yes either
+    return SendResult(False, unclear=True, error=(
+        "Tumblr didn't give a clear answer, so this may have posted. "
+        "Check Tumblr before sending it again."))
+
+
 def submit_post(
     draft:      Dict[str, Any],
     action:     str,
@@ -122,37 +102,38 @@ def submit_post(
     make_request,           # TumblrManager.make_request
 ) -> tuple[bool, str]:
     """
-    Submit the post to Tumblr.
+    Submit a poem cross-post to Tumblr.
     Returns (success: bool, error_message: str).
     """
+    post_data = {
+        **draft.get('post_data', {}),
+        'is_text_post': draft.get('is_text_post', False),
+        'is_fallback':  draft.get('is_fallback', False),
+    }
+    result = send_post(post_data, action, body, tags, make_request)
+    return result.ok, result.error
+
+
+def send_post(
+    post_data:  Dict[str, Any],
+    action:     str,
+    body:       str,
+    tags:       str,
+    make_request,
+) -> SendResult:
+    """Send one post to Tumblr: a reblog if we can, otherwise a text post."""
     state = _post_state(action)
 
-    # ── Text-only post (ask reply, standalone) ────────────────────────────────
-    if draft.get('is_text_post'):
-        return _create_text_post(
-            make_request, body, tags, state,
-            title=''
-        )
+    # Standalone text, or a post fetched without a reblog key
+    if post_data.get('is_text_post') or post_data.get('is_fallback'):
+        return _create_text_post(make_request, body, tags, state)
 
-    # ── Fallback: no reblog key available ─────────────────────────────────────
-    if draft.get('is_fallback'):
-        return _create_text_post(
-            make_request, body, tags, state,
-            title=''
-        )
-
-    # ── Reblog (normal URL post and reply mode) ───────────────────────────────
-    post_data = draft.get('post_data', {})
-    post_id   = post_data.get('post_id', '')
+    post_id    = post_data.get('post_id', '')
     reblog_key = post_data.get('reblog_key', '')
-
     if not post_id or not reblog_key:
         # Missing reblog key — fall back to text post and note the issue
         print(f"Warning: missing reblog key for post {post_id}, creating text post")
-        return _create_text_post(
-            make_request, body, tags, state,
-            title=''
-        )
+        return _create_text_post(make_request, body, tags, state)
 
     return _create_reblog(make_request, post_id, reblog_key, body, tags, state)
 
@@ -164,7 +145,7 @@ def _create_reblog(
     body:       str,
     tags:       str,
     state:      str,
-) -> tuple[bool, str]:
+) -> SendResult:
     """
     Reblog using the v1 /post/reblog endpoint.
     This endpoint still works as of 2024 and is the correct way to reblog
@@ -178,9 +159,7 @@ def _create_reblog(
         'tags':       tags,
     }
     result = make_request(f'blog/{TUMBLR_BLOG_NAME}/post/reblog', 'POST', data)
-    if _api_ok(result):
-        return True, ''
-    return False, f"Reblog API call failed. Response: {result}"
+    return _to_result(result, 'Reblog')
 
 
 def _create_text_post(
@@ -189,7 +168,7 @@ def _create_text_post(
     tags:  str,
     state: str,
     title: str = '',
-) -> tuple[bool, str]:
+) -> SendResult:
     data = {
         'type':  'text',
         'state': state,
@@ -198,6 +177,4 @@ def _create_text_post(
         'tags':  tags,
     }
     result = make_request(f'blog/{TUMBLR_BLOG_NAME}/post', 'POST', data)
-    if _api_ok(result):
-        return True, ''
-    return False, f"Text post API call failed. Response: {result}"
+    return _to_result(result, 'Text post')

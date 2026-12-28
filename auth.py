@@ -133,6 +133,11 @@ class TumblrManager:
         method:   str  = 'GET',
         data:     dict = None,
     ) -> Optional[dict]:
+        """
+        Return Tumblr's answer, or None if it refused or we aren't connected.
+        A POST that Tumblr may have acted on without telling us returns
+        {'no_answer': True}, so the caller doesn't blindly send it again.
+        """
         if not self.authenticated:
             return None
 
@@ -158,11 +163,16 @@ class TumblrManager:
                 return r.json()
 
             print(f"API {method} {endpoint} returned {r.status_code}: {r.text[:200]}")
+            if method != 'GET' and r.status_code >= 500:
+                return {'no_answer': True}
             return None
 
+        except requests.exceptions.ConnectTimeout as e:
+            print(f"API request never reached Tumblr: {e}")
+            return None
         except Exception as e:
             print(f"API request error: {e}")
-            return None
+            return None if method == 'GET' else {'no_answer': True}
 
     # ── OAuth2 PKCE flow ──────────────────────────────────────────────────────
 

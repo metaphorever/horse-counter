@@ -54,8 +54,7 @@ from config import (
     SECRET_KEY, SESSION_LIFETIME_SECONDS,
     TUMBLR_BLOG_NAME, HORSES_RICH_FILE, HORSES_LEGACY_FILE, HORSE_OVERRIDES_FILE,
     FAMOUS_HORSES_FILE, HOWARDTHESIS_DIR,
-    get_horse_emoji, build_default_tags,
-    OPTIONAL_TAGS, POST_SUFFIX, SEO_TAGS, format_prefix,
+    get_horse_emoji, OPTIONAL_TAGS,
 )
 from clerk_auth import verify_clerk_token, CLERK_PUBLISHABLE_KEY
 from db.users import (
@@ -160,13 +159,13 @@ from poetry import (
     get_rhymes, search_by_rhyme_terms, RHYME_DEFAULT_ON,
     get_synonyms, search_by_synonym_terms, THESAURUS_DEFAULT_ON,
 )
-from queue_handler import (
-    save_draft, load_draft, delete_draft,
-    assemble_tags, build_post_body, submit_post,
+from queue_handler import build_post_body, submit_post
+from db.counter_posts import (
+    save_count, submit_count, get_post as get_counter_post,
+    list_pending as list_pending_counts, reject_post as reject_counter_post,
 )
-from submissions import (
-    save_submission, load_pending, load_submission, update_status,
-)
+from counter_import import import_old_submissions, import_warning
+from counter_send import MAYBE_POSTED, default_fields, form_fields, send_count
 
 # ── Horse tile appearance (mirrors JS in poetry.html / poem_permalink.html) ───
 
@@ -208,6 +207,7 @@ limiter = Limiter(
 
 print("Initialising Horse Counter...")
 init_db()
+import_old_submissions()
 dictionary     = HorseDictionary(HORSES_RICH_FILE, HORSES_LEGACY_FILE, HORSE_OVERRIDES_FILE)
 famous_horses  = FamousHorses(FAMOUS_HORSES_FILE)
 tumblr         = TumblrManager()
@@ -363,28 +363,6 @@ def _sanitize_tumblr(raw: str) -> str:
     handle = (raw or '').lstrip('@').strip().lower()
     return re.sub(r'[^a-z0-9-]', '', handle)[:32]
 
-def _attribution_html(name: str, tumblr: str, prefix: str = 'Submitted by', title: str = '') -> str:
-    """
-    Build an attribution line for the post body, or empty string if nothing to show.
-
-    With title: produces '<em>title</em> by Author' (poem header format; prefix ignored).
-    Without title: produces 'prefix Author' (standard submission format).
-    """
-    if title:
-        title_html = f'<em>{title}</em>'
-        if name or tumblr:
-            display = name or f'@{tumblr}'
-            author = f'<a href="https://www.tumblr.com/{tumblr}">{display}</a>' if tumblr else display
-            return f'<p>{title_html} by {author}</p>'
-        return f'<p>{title_html}</p>'
-    if not name and not tumblr:
-        return ''
-    display = name or f'@{tumblr}'
-    if tumblr:
-        return f'<p>{prefix} <a href="https://www.tumblr.com/{tumblr}">{display}</a></p>'
-    return f'<p>{prefix} {name}</p>'
-
-
 @app.template_filter('datefmt')
 def datefmt(ts):
     return datetime.fromtimestamp(ts).strftime('%b %d %H:%M')
@@ -404,29 +382,6 @@ def rfc2822(ts):
 def w3cdate(ts):
     """Format a Unix timestamp as a W3C date (for sitemap <lastmod>)."""
     return datetime.fromtimestamp(float(ts), tz=timezone.utc).strftime('%Y-%m-%d')
-
-
-def _auto_check_tags(post_data: dict) -> set:
-    """Tags to pre-check on the review page based on post content."""
-    auto = set()
-    all_text = ' '.join(
-        item.get('text', '') for item in post_data.get('chain', [])
-    )
-    has_media = bool(re.search(r'\[{3}(?:IMAGE|GIF|VIDEO)', all_text))
-    if re.search(r'\[{3}(?:IMAGE|GIF)', all_text):
-        auto.add('horse image')
-        auto.add('image')
-    if re.search(r'\[{3}GIF', all_text):
-        auto.add('animated gif')
-    if '[[[VIDEO]]]' in all_text:
-        auto.add('video')
-    if not has_media:
-        auto.add('text post')
-    if re.search(r'\bhorse\b', all_text, re.IGNORECASE):
-        auto.add('horse mention')
-    if post_data.get('is_reply'):
-        auto.add('reply')
-    return auto
 
 
 # ── Auth guard ────────────────────────────────────────────────────────────────
@@ -1658,17 +1613,14 @@ def _process_chain(post_data: dict, active_tab: str, form: dict, is_admin: bool 
     # ── All users with horses → save draft and route to queue ──
     draft_id = None
     if horse_count > 0:
-        draft_id = save_draft({
-            'post_data':    post_data,
-            'horse_count':  horse_count,
-            'linked_html':  linked_html,
-            'stats':        stats,
-            'famous_tags':  famous_tags,
-            'is_text_post': post_data.get('is_text_post', False),
-            'is_reply':     post_data.get('is_reply', False),
-            'is_fallback':  post_data.get('is_fallback', False),
-            'is_admin':     is_admin,
-        })
+        draft_id = save_count(
+            post_data=post_data,
+            linked_html=linked_html,
+            stats=stats,
+            famous_tags=famous_tags,
+            horse_count=horse_count,
+            is_admin=is_admin,
+        )
 
     return render_template('index.html',
         horses_loaded=dictionary.loaded,
@@ -1688,67 +1640,47 @@ def _process_chain(post_data: dict, active_tab: str, form: dict, is_admin: bool 
 @app.route('/queue', methods=['POST'])
 @login_required
 def queue_post():
-    if not tumblr.authenticated:
-        return redirect(url_for('count'))
-
-    draft_id = request.form.get('id', '')
-    draft    = load_draft(draft_id)
-
-    if not draft:
+    """Send a count with the text and tags from the review form."""
+    post_id = request.form.get('id', '')
+    edits   = {
+        'pre': request.form.get('pre', ''),
+        'mid': request.form.get('mid', ''),
+        'suf': request.form.get('suf', ''),
+        'prefix_tags':   request.form.get('prefix_tags', ''),
+        'tags_default':  request.form.getlist('tag_default'),
+        'tags_optional': request.form.getlist('tag_optional'),
+        'tags_custom':   request.form.get('tags_custom', ''),
+    }
+    outcome, message = send_count(
+        post_id, request.form.get('action', 'queue'), tumblr, edits=edits,
+    )
+    if outcome == 'sent':
         return render_template('index.html',
             horses_loaded=dictionary.loaded,
             active_tab='url',
             form={},
-            error='Draft expired — please re-process the post',
+            queued=message,
         )
+    post = get_counter_post(post_id) if outcome == 'refused' else None
+    if post:
+        return _review_page(post, edits, error=message)
+    flash(message, 'err')
+    return redirect(url_for('submissions'))
 
-    action = request.form.get('action', 'queue')
-    prefix = request.form.get('pre', '')
-    middle = request.form.get('mid', '')
-    suffix = request.form.get('suf', POST_SUFFIX)
 
-    prefix_tags = [t.strip() for t in request.form.get('prefix_tags', '').split(',') if t.strip()]
-    tags = assemble_tags(
-        default_tags=prefix_tags + request.form.getlist('tag_default'),
-        optional_tags=request.form.getlist('tag_optional'),
-        custom_tags=request.form.get('tags_custom', ''),
-        seo_tags=SEO_TAGS,
-    )
-
-    body = build_post_body(prefix, draft['linked_html'], middle, suffix)
-
-    success, err_msg = submit_post(
-        draft=draft,
-        action=action,
-        body=body,
-        tags=tags,
-        make_request=tumblr.make_request,
-    )
-
-    if success:
-        delete_draft(draft_id)
-        action_label = {'post': 'published', 'queue': 'queued', 'draft': 'saved as draft'}.get(action, 'queued')
-        return render_template('index.html',
-            horses_loaded=dictionary.loaded,
-            active_tab='url',
-            form={},
-            queued=action_label,
-        )
-
+def _review_page(post: dict, fields: dict, error: str = None):
+    # Default tags stay listed when unticked, so they can be ticked again
+    offered = default_fields(post)['tags_default']
     return render_template('review.html',
-        draft_id=draft_id,
-        horse_count=draft['horse_count'],
-        stats=draft.get('stats'),
-        content=draft['linked_html'],
-        pre=prefix,
-        mid=middle,
-        suf=suffix,
-        default_tags=request.form.getlist('tag_default'),
+        draft_id=post['id'],
+        horse_count=post['horse_count'],
+        stats=post['stats'],
+        content=post['linked_html'],
+        fields=fields,
+        default_tags=offered,
         optional_tags=OPTIONAL_TAGS,
-        custom_tags=request.form.get('tags_custom', ''),
-        auto_check_tags=_auto_check_tags(draft.get('post_data', {})),
-        is_fallback=draft.get('is_fallback', False),
-        error=err_msg,
+        is_fallback=post['post_data'].get('is_fallback', False),
+        error=error,
     )
 
 
@@ -1758,34 +1690,19 @@ def queue_post():
 @limiter.limit("10 per minute")
 def public_submit():
     """Accept a counted post submission (public or admin)."""
-    draft_id = request.form.get('draft_id', '')
-    draft    = load_draft(draft_id)
-
-    if not draft:
+    submitted = submit_count(
+        request.form.get('draft_id', ''),
+        is_admin=_is_admin(),
+        name=_sanitize_name(request.form.get('submitter_name', '')),
+        tumblr=_sanitize_tumblr(request.form.get('submitter_tumblr', '')),
+    )
+    if not submitted:
         return render_template('index.html',
             horses_loaded=dictionary.loaded,
             active_tab='url',
             form={},
             error='Submission timed out — please count again and try again',
         )
-
-    is_admin         = _is_admin()
-    sub_type         = 'text' if draft.get('is_text_post') else 'url'
-    submitter_name   = _sanitize_name(request.form.get('submitter_name', ''))
-    submitter_tumblr = _sanitize_tumblr(request.form.get('submitter_tumblr', ''))
-    save_submission(sub_type, {
-        'post_data':        draft.get('post_data', {}),
-        'horse_count':      draft['horse_count'],
-        'linked_html':      draft['linked_html'],
-        'stats':            draft.get('stats', {}),
-        'famous_tags':      draft.get('famous_tags', []),
-        'is_text_post':     draft.get('is_text_post', False),
-        'is_fallback':      draft.get('is_fallback', False),
-        'is_admin':         is_admin,
-        'submitter_name':   submitter_name,
-        'submitter_tumblr': submitter_tumblr,
-    })
-    delete_draft(draft_id)
 
     return render_template('index.html',
         horses_loaded=dictionary.loaded,
@@ -1941,86 +1858,29 @@ def tags_suggest():
 @app.route('/submissions')
 @login_required
 def submissions():
-    pending = load_pending()
-    return render_template('submissions.html', submissions=pending)
+    return render_template('submissions.html',
+        submissions=list_pending_counts(),
+        import_warning=import_warning(),
+        maybe_posted_text=MAYBE_POSTED,
+    )
 
 
 @app.route('/submissions/approve', methods=['POST'])
 @login_required
 def approve_submission():
-    sub_id = request.form.get('id', '')
-    sub    = load_submission(sub_id)
-    if not sub:
+    """Open a submission for review. It stays pending until it has been posted."""
+    post = get_counter_post(request.form.get('id', ''))
+    if not post or post['status'] not in ('pending', 'sending'):
+        flash('That submission is no longer waiting.', 'err')
         return redirect(url_for('submissions'))
-
-    horse_count      = sub.get('horse_count', 0)
-    stats            = sub.get('stats') or {}
-    density          = stats.get('horse_density', 0.0)
-    submitter_name   = sub.get('submitter_name', '')
-    submitter_tumblr = sub.get('submitter_tumblr', '')
-
-    draft_id = save_draft({
-        'post_data':    sub.get('post_data', {}),
-        'horse_count':  horse_count,
-        'linked_html':  sub.get('linked_html', ''),
-        'stats':        stats,
-        'is_text_post': sub.get('is_text_post', False),
-        'is_reply':     False,
-        'is_fallback':  sub.get('is_fallback', False),
-    })
-    update_status(sub_id, 'approved')
-
-    is_poem    = sub.get('type') == 'poem'
-    sub_is_admin = sub.get('is_admin', False)
-    is_user_sub  = not sub_is_admin or bool(submitter_name or submitter_tumblr)
-    name_tag     = f'by {submitter_name}' if submitter_name else ''
-    tumblr_tag   = submitter_tumblr if submitter_tumblr else ''
-    prefix_tags  = ''
-    extra_tags   = ''
-
-    if is_poem:
-        # Poem: new prefix format with graceful degradation; body = prefix + html + suffix
-        pre  = format_poem_prefix(horse_count, sub.get('poem_title', ''), submitter_name, submitter_tumblr)
-        mid  = ''
-        suf  = POEM_SUFFIX
-        poem_tag_list  = build_poem_tags(horse_count, submitter_name, submitter_tumblr, is_admin=sub_is_admin)
-        extra_tags = ','.join(poem_tag_list)
-    else:
-        # URL/text: standard count prefix; "Submitted by Name" in mid
-        pre  = format_prefix(horse_count, False, density)
-        mid  = _attribution_html(submitter_name, submitter_tumblr, prefix='Submitted by')
-        suf  = POST_SUFFIX
-        famous_tags_list = sub.get('famous_tags', [])
-        # Attribution as prefix (always first), famous tags in custom field
-        attr_parts = [t for t in [
-            'user submission' if is_user_sub else '',
-            name_tag, tumblr_tag,
-        ] if t]
-        prefix_tags = ','.join(attr_parts)
-        extra_tags  = ','.join(famous_tags_list)
-
-    return render_template('review.html',
-        draft_id=draft_id,
-        horse_count=horse_count,
-        stats=stats,
-        content=sub.get('linked_html', ''),
-        pre=pre,
-        mid=mid,
-        suf=suf,
-        prefix_tags=prefix_tags,
-        default_tags=build_default_tags(horse_count, density),
-        optional_tags=OPTIONAL_TAGS,
-        custom_tags=extra_tags,
-        auto_check_tags=_auto_check_tags(sub.get('post_data', {})),
-        is_fallback=sub.get('is_fallback', False),
-        error=None,
-    )
+    return _review_page(post, form_fields(post))
 
 
 @app.route('/submissions/reject', methods=['POST'])
 @login_required
 def reject_submission():
-    update_status(request.form.get('id', ''), 'rejected')
+    if not reject_counter_post(request.form.get('id', '')):
+        flash("That submission is no longer waiting, so it wasn't rejected.", 'err')
     return redirect(url_for('submissions'))
 
 
@@ -2260,74 +2120,16 @@ def poetry_thesaurus_horses():
 @app.route('/submissions/post', methods=['POST'])
 @login_required
 def post_submission():
-    """Fast-track: post/queue/draft a submission directly without full review."""
-    from flask import jsonify
-    if not tumblr.authenticated:
-        flash('Not connected to Tumblr', 'err')
-        return redirect(url_for('submissions'))
-
-    sub_id = request.form.get('id', '')
-    action = request.form.get('action', 'queue')
-    sub    = load_submission(sub_id)
-    if not sub:
-        flash('Submission not found', 'err')
-        return redirect(url_for('submissions'))
-
-    horse_count      = sub.get('horse_count', 0)
-    stats            = sub.get('stats') or {}
-    density          = stats.get('horse_density', 0.0)
-    submitter_name   = sub.get('submitter_name', '')
-    submitter_tumblr = sub.get('submitter_tumblr', '')
-    sub_is_admin     = sub.get('is_admin', False)
-    is_user_sub      = not sub_is_admin or bool(submitter_name or submitter_tumblr)
-
-    is_poem = sub.get('type') == 'poem'
-    if is_poem:
-        pre  = format_poem_prefix(horse_count, sub.get('poem_title', ''), submitter_name, submitter_tumblr)
-        mid  = ''
-        suf  = POEM_SUFFIX
-        tags = ','.join(build_poem_tags(horse_count, submitter_name, submitter_tumblr, is_admin=sub_is_admin))
-    else:
-        pre  = format_prefix(horse_count, False, density)
-        mid  = _attribution_html(submitter_name, submitter_tumblr, prefix='Submitted by')
-        suf  = POST_SUFFIX
-        name_tag    = f'by {submitter_name}' if submitter_name else ''
-        tumblr_tag  = submitter_tumblr if submitter_tumblr else ''
-        famous_tags = sub.get('famous_tags', [])
-        # Attribution first, then count tags, then famous, then SEO
-        attr_parts = [t for t in [
-            'user submission' if is_user_sub else '',
-            name_tag, tumblr_tag,
-        ] if t]
-        tags = assemble_tags(
-            default_tags=attr_parts + build_default_tags(horse_count, density),
-            optional_tags=[],
-            custom_tags=','.join(famous_tags),
-            seo_tags=SEO_TAGS,
-        )
-
-    body = build_post_body(pre, sub.get('linked_html', ''), mid, suf)
-
-    draft = {
-        'post_data':    sub.get('post_data', {}),
-        'is_text_post': sub.get('is_text_post', False),
-        'is_reply':     False,
-    }
-    success, err = submit_post(
-        draft=draft,
-        action=action,
-        body=body,
-        tags=tags,
-        make_request=tumblr.make_request,
+    """Quick post: send a submission as the review page would, without opening it."""
+    outcome, message = send_count(
+        request.form.get('id', ''), request.form.get('action', 'queue'), tumblr,
     )
-
-    if success:
-        update_status(sub_id, 'posted')
-        action_label = {'post': 'published', 'queue': 'queued', 'draft': 'saved as draft'}.get(action, 'queued')
-        flash(f'Post {action_label}!', 'ok')
+    if outcome == 'sent':
+        flash(f'Post {message}!', 'ok')
+    elif outcome == 'refused':
+        flash(f'Post failed: {message}', 'err')
     else:
-        flash(f'Post failed: {err}', 'err')
-
+        flash(message, 'err')
     return redirect(url_for('submissions'))
 
 
