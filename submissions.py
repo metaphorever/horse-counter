@@ -11,6 +11,7 @@ import time
 from typing import Optional, Dict, Any, List
 
 from config import BASE_DIR, read_json_file, write_json_file
+from matcher import clean_count_html
 
 SUBMISSIONS_FILE = os.path.join(BASE_DIR, 'submissions.json')
 
@@ -37,14 +38,19 @@ def save_submission(sub_type: str, data: Dict[str, Any]) -> str:
     return sub_id
 
 
+def _cleaned(sub: Dict) -> Dict:
+    """Copy with safe HTML: items saved before 2026-12-27 may hold raw visitor text."""
+    return {**sub, 'linked_html': clean_count_html(sub.get('linked_html', ''))}
+
+
 def load_pending() -> List[Dict]:
-    return [s for s in _read() if s.get('status') == 'pending']
+    return [_cleaned(s) for s in _read() if s.get('status') == 'pending']
 
 
 def load_submission(sub_id: str) -> Optional[Dict]:
     for s in _read():
         if s.get('id') == sub_id:
-            return s
+            return _cleaned(s)
     return None
 
 

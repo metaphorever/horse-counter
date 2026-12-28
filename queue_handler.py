@@ -16,6 +16,7 @@ import time
 from typing import Optional, Dict, Any
 
 from config import DRAFTS_FILE, DRAFT_TTL_SECONDS, TUMBLR_BLOG_NAME, read_json_file, write_json_file
+from matcher import clean_count_html
 
 
 # ── Draft storage ─────────────────────────────────────────────────────────────
@@ -50,7 +51,8 @@ def load_draft(draft_id: str) -> Optional[Dict[str, Any]]:
         return None
     if draft.get('expires', 0) < time.time():
         return None
-    return draft
+    # Drafts saved before 2026-12-27 may hold raw visitor text
+    return {**draft, 'linked_html': clean_count_html(draft.get('linked_html', ''))}
 
 
 def delete_draft(draft_id: str):

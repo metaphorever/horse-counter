@@ -14,9 +14,11 @@ Key behaviours:
 
 import re
 import os
+import html
 import json
 import gzip
 import urllib.parse
+from html.parser import HTMLParser
 from typing import List, Dict, Optional, Tuple
 from collections import defaultdict
 
@@ -428,22 +430,26 @@ def render_chain_item(
     consume registrations from the ChainCounter and return:
         (html_string, linked_word_count)
 
-    Applies links in reverse-position order so indices stay valid,
-    then replaces image markers, then wraps in paragraph tags.
+    The text comes from visitors and other people's posts, so every piece of it
+    is HTML-escaped; the only tags in the output are the ones added here. Match
+    positions refer to the raw text, so the pieces are escaped one at a time
+    while working backwards from the end, then the image markers are replaced
+    and paragraphs wrapped.
     """
     linked_words = 0
-    result = text
+    pieces = []          # output, last piece first
+    tail = len(text)     # everything from here on is already in `pieces`
 
     # Sort matches by start position descending so replacements don't shift indices
     sorted_matches = sorted(matches, key=lambda x: x['start'], reverse=True)
 
     for m in sorted_matches:
         start, end = m['start'], m['end']
-        if start >= len(result) or end > len(result):
+        if end > tail:
             continue
 
         registration = counter.next_registration(m['name'])
-        original_text = result[start:end]
+        original_text = html.escape(text[start:end], quote=False)
 
         if registration:
             coat, bg, fg, rev = _tile_appearance(m['name'])
@@ -454,7 +460,7 @@ def render_chain_item(
             if is_famous:
                 cls += ' famous-horse'
             link = (
-                f'<a class="{cls}" href="{registration["url"]}"'
+                f'<a class="{cls}" href="{html.escape(registration["url"])}"'
                 f' style="--bg:{bg};--fg:{fg}">'
                 f'<span class="legs"></span>{original_text}</a>'
             )
@@ -462,7 +468,12 @@ def render_chain_item(
         else:
             link = original_text  # exhausted registrations — plain text
 
-        result = result[:start] + link + result[end:]
+        pieces.append(html.escape(text[end:tail], quote=False))
+        pieces.append(link)
+        tail = start
+
+    pieces.append(html.escape(text[:tail], quote=False))
+    result = ''.join(reversed(pieces))
 
     # Replace content markers
     result = result.replace('[[[IMAGE]]]', '[Image]')
@@ -489,6 +500,55 @@ def _preserve_formatting(text: str) -> str:
             para = para.replace('\n', '<br>')
             parts.append(f'<p>{para}</p>')
     return ''.join(parts)
+
+
+# ── Cleaning saved HTML ───────────────────────────────────────────────────────
+
+_COUNT_TAGS  = {'p', 'br', 'hr', 'span', 'a'}
+_CLASS_RE    = re.compile(r'[a-z -]+')
+_COAT_RE     = re.compile(r'--bg:#[0-9a-f]{6};--fg:#[0-9a-f]{6}')
+_HTTP_URL_RE = re.compile(r'https?://', re.IGNORECASE)
+
+
+class _CountCleaner(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in _COUNT_TAGS:
+            return
+        kept = ''
+        for name, value in attrs:
+            value = value or ''
+            ok = (
+                (name == 'class' and _CLASS_RE.fullmatch(value))
+                or (tag == 'a' and name == 'href' and _HTTP_URL_RE.match(value))
+                or (tag == 'a' and name == 'style' and _COAT_RE.fullmatch(value))
+            )
+            if ok:
+                kept += f' {name}="{html.escape(value)}"'
+        self.out.append(f'<{tag}{kept}>')
+
+    def handle_endtag(self, tag):
+        if tag in _COUNT_TAGS and tag not in ('br', 'hr'):
+            self.out.append(f'</{tag}>')
+
+    def handle_data(self, data):
+        self.out.append(html.escape(data, quote=False))
+
+
+def clean_count_html(saved: str) -> str:
+    """
+    Keep only the tags and attributes the counter itself produces.
+
+    For counts saved before render_chain_item() escaped its text. Newly made
+    counts pass through unchanged.
+    """
+    cleaner = _CountCleaner()
+    cleaner.feed(saved or '')
+    cleaner.close()
+    return ''.join(cleaner.out)
 
 
 # ── Statistics ────────────────────────────────────────────────────────────────
