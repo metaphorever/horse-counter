@@ -341,7 +341,9 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
 - **2026-12-27: 2.7 step 4, Bluesky images, built** (`sessions/2026-12-27-phase-2.7-bluesky-images.md`). Posts carry the card with the whole poem as its description, and the link in the text. No card = the old text post. Cross-post shows each poem's picture.
   - Live (#156).
 - **2026-12-27: Cross-post page: hidden label, pictures on click** (`sessions/2026-12-27-crosspost-hidden-label.md`). Hidden poems stay in the queue on purpose; they carry a label, ask before posting, and post without a link to the poem's page.
-  - **Next: Clover cross-posts one poem and checks it on Bluesky, then close 2.7** · Opus · high.
+  - Live (#157).
+- **2026-12-27: Clover's live tests passed ("All confirmed working"), the real Bluesky post included. Phase 2.7 is CLOSED** (`sessions/2026-12-27-phase-2.7-close.md`).
+  - **Next: spec Phase 2.8, moving the horse counter home** (*Claude suggests it before Facebook*) · Opus · high.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).
@@ -386,4 +388,4 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
 - Account-action test-account holds — not blocking, test when convenient
 - Editor section label size parity (Poem / Stable labels should be same size) — slot into next small-items session
 
-Phases shipped and verified: 1.4, 1.12, 1.13, 1.13.1, 1.14, 1.15, 1.16, 1.17, 1.19, 1.20, 1.21, 1.23, 1.29, 2.2, 2.3, **2.4 (live + fully verified 2026-06-19, all holds cleared)**, 2.6, **2.5.1 (live + fully verified 2026-11-10)**, **2.5.2 (live + fully verified 2026-12-18)**, **2.5.3 (live + fully verified 2026-12-27)**. Collection pages verified 2026-05-24. All Phase 1 holds cleared 2026-05-25.
+Phases shipped and verified: 1.4, 1.12, 1.13, 1.13.1, 1.14, 1.15, 1.16, 1.17, 1.19, 1.20, 1.21, 1.23, 1.29, 2.2, 2.3, **2.4 (live + fully verified 2026-06-19, all holds cleared)**, 2.6, **2.5.1 (live + fully verified 2026-11-10)**, **2.5.2 (live + fully verified 2026-12-18)**, **2.5.3 (live + fully verified 2026-12-27)**, **2.7 (live + fully verified 2026-12-27)**. Collection pages verified 2026-05-24. All Phase 1 holds cleared 2026-05-25.
