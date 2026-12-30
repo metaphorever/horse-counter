@@ -5,7 +5,7 @@ Model:                Opus 5.6
 Effort:               not confirmed at open
 Uncertainty flagging: standard
 Git:                  claude/phase-2.8-live-test (docs only)
-Open holds:           2.8 live test 8 (Tumblr still connected?)
+Open holds:           2.8 live test 8, cleared by Clover 2026-12-30 (Tumblr is still connected)
 ```
 
 Side session, 2026-12-28 to 2026-12-30, outside Phase 2.8.
@@ -40,7 +40,7 @@ No code. `ROADMAP.md` only: Discord added, Facebook parked, two account issues l
 ## Carryover
 - Deleting an account on poet.horse leaves the Clerk account. Until that's fixed, delete it in the Clerk dashboard too.
 - The Terms need to list every sign-in option. Do it once Discord is on.
-- Merging anything to master deploys and restarts the site. Do live test 8 first.
+- Merging anything to master deploys and restarts the site.
 
 ## Next
-Unchanged: 2.8 live test 8, about a week of normal use on poet.horse only, then retire PythonAnywhere · Opus · high.
+2.8: about a week of normal use on poet.horse only, then retire PythonAnywhere · Opus · high.

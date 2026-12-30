@@ -91,7 +91,7 @@ VPS provisioning, SQLite schema, short-code permalinks, Clerk auth, localStorage
   - **Build step 3, screens, live 2026-12-28 (#163)** (`sessions/2026-12-28-phase-2.8-build-step-3.md`). Clover's quick check passed.
   - **Build step 4, Tumblr, part 1 built 2026-12-28** (`sessions/2026-12-28-phase-2.8-build-step-4a.md`): the connection fix and a read-only queue check. Live (#164); Clover ran the check.
   - **Part 2, the dashboard numbers, built 2026-12-28** (`sessions/2026-12-28-phase-2.8-build-step-4b.md`). Live (#165).
-  - **Clover's full live test:** 1–7 passed 2026-12-28. Test 8 (still connected to Tumblr the next day) is due 2026-12-29. Then about a week of normal use only on poet.horse, then retiring PythonAnywhere.
+  - **Clover's full live test:** all 8 passed (1–7 on 2026-12-28; 8, still connected to Tumblr, on 2026-12-30). Next, about a week of normal use only on poet.horse, then retiring PythonAnywhere.
   - **When 2.8 closes:** remove `counter_import.py`, and on the server delete `submissions.json.imported` and the leftover `drafts.json`.
   - **After the move:** set times for counted posts ("Post at…"). Tumblr documents them only for its newer posting method, so test first.
   - Unblocks the "Remove legacy JSON submission backend" and PA redirect items.

@@ -362,9 +362,9 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
   - One form (`templates/_count_form.html`) and one route (`/count/send`) serve both pages.
 - **2026-12-28: 2.8 build step 4, part 1, built** (`sessions/2026-12-28-phase-2.8-build-step-4a.md`). Live (#164).
   - `auth.py`: the two workers take turns refreshing the Tumblr login (lock file) and share the result through `tumblr_tokens.json`; an outage no longer disconnects a worker.
-- **2026-12-28: 2.8 build step 4, part 2, built** (`sessions/2026-12-28-phase-2.8-build-step-4b.md`). Live (#165). Clover's live tests 1–7 passed the same day.
+- **2026-12-28: 2.8 build step 4, part 2, built** (`sessions/2026-12-28-phase-2.8-build-step-4b.md`). Live (#165). Clover's live tests 1–7 passed the same day, and test 8 (Tumblr still connected) on 2026-12-30.
   - `/count` and `/submissions` show admins "N queued · N scheduled · about N days of runway" (`tumblr_queue.py`). Scheduled posts don't count towards the runway.
-  - **Next: live test 8 on 2026-12-29 (Tumblr still connected?), about a week of use only on poet.horse, then retire PythonAnywhere** · Opus · high.
+  - **Next: about a week of use only on poet.horse, then retire PythonAnywhere** · Opus · high.
 - **2026-12-30: sign-in providers, no code** (`sessions/2026-12-30-sign-in-providers.md`). Facebook sign-in is parked: Meta wants a registered business with a tax ID. **Discord** is the new third option; Clover sets it up in the dashboards, still pending. The 2.8 next step above is unchanged.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
