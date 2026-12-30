@@ -365,6 +365,7 @@ DNS cutover complete. poet.horse is the primary home of the project. Phase 1 ful
 - **2026-12-28: 2.8 build step 4, part 2, built** (`sessions/2026-12-28-phase-2.8-build-step-4b.md`). Live (#165). Clover's live tests 1–7 passed the same day.
   - `/count` and `/submissions` show admins "N queued · N scheduled · about N days of runway" (`tumblr_queue.py`). Scheduled posts don't count towards the runway.
   - **Next: live test 8 on 2026-12-29 (Tumblr still connected?), about a week of use only on poet.horse, then retire PythonAnywhere** · Opus · high.
+- **2026-12-30: sign-in providers, no code** (`sessions/2026-12-30-sign-in-providers.md`). Facebook sign-in is parked: Meta wants a registered business with a tax ID. **Discord** is the new third option; Clover sets it up in the dashboards, still pending. The 2.8 next step above is unchanged.
 
 **Prior session (2026-09-09/10) — Phase 2.5.1 art model amended, no code:**
 - Reviewed Clover's hand-drawn walk cycle (`prototypes/horse-chip-art-walk.svg`).
