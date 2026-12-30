@@ -199,9 +199,9 @@ One PR per step. Each is tried locally with Tumblr calls faked; nothing posts fo
    a normal file, an empty one, a damaged one, and with two starts at once.
 3. ✅ **Screens** (live 2026-12-28, #163). Admin count page, submissions page with history, waiting count, repeat warning, footer, menus, sitemap.
    Remove `/queue`, `/submissions/approve`, `/submissions/post` and `review.html`.
-4. 🟡 **Tumblr** (connection fix live 2026-12-28, #164; queue check run the same day; numbers built, not live yet). The connection fix, then the read-only queue check (Clover runs one command on the server; it prints field
+4. ✅ **Tumblr** (live 2026-12-28: connection fix #164, numbers #165). The connection fix, then the read-only queue check (Clover runs one command on the server; it prints field
    names and counts, no post text), then the dashboard numbers.
-5. **Clover's live test**, below.
+5. ✅ **Clover's live test**, below. 1–7 passed 2026-12-28; 8 passed 2026-12-30.
 6. **Retire PythonAnywhere**, below. 2.8 closes after this.
 
 ## Clover's live test
